@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Number Names Game — Drag & Drop + Timers</title>
+<style>
+:root { --column-width: calc((100vw / 3.3) * 0.95); }
+body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; color:#000000; }
+
+/* Header */
+.header-bar {
+  display:flex; justify-content:space-between; align-items:center;
+  background:#007bff; color:#fff; padding:8px 16px;
+  font-size:2vw; font-weight:bold;
+}
+.header-bar h1 { margin:0; font-size:2vw; width:25%; }
+.scroll-text{ color:yellow; font-size:2vw; white-space:nowrap; overflow:hidden; width:65%; }
+.scroll-text span{ display:inline-block; padding-left:100%; animation:scroll-left 30s linear infinite; }
+@keyframes scroll-left{ 0%{transform:translateX(100%);} 100%{transform:translateX(-100%);} }
+
+/* Buttons + Timers + Score in same row */
+.top-controls{
+  display:flex; flex-wrap:wrap; align-items:center; gap:1vw; margin:6px 8px; width:100%;
+}
+.mode-buttons button, .action-buttons button{
+  padding:0.8vw 1.2vw; font-size:1.6vw; font-weight:bold;
+  cursor:pointer; background:#007bff; color:#fff; border:none; border-radius:8px;
+}
+.timers-inline{
+  display:flex; align-items:center; gap:18px; font-size:1.8vw; font-weight:bold;
+  flex:1; margin-left:1vw;
+}
+.timer-badge{
+  background:#222; color:#fff; padding:6px 14px; border-radius:999px;
+  font-weight:bold; display:inline-block; min-width:130px; text-align:center; font-size:1.8vw;
+}
+
+/* Score to the right */
+#score {
+  font-size:1.8vw;
+  font-weight:bold;
+  color:#007bff;
+  margin-left:auto;
+}
+
+/* Instructions and draggable styling */
+.lang-title{
+  font-size:1.8vw; font-weight:700; color:#333; text-align:center; margin-top:12px;
+}
+.drag-line, .drop-line{
+  display:flex; gap:8px; flex-wrap:wrap; justify-content:center;
+}
+.tile{
+  border:2px solid #007bff; background:#e3f2fd;
+  padding:10px 14px; border-radius:10px;
+  font-size:1.6vw; font-weight:bold; cursor:grab; user-select:none;
+}
+.tile:active{ cursor:grabbing; }
+
+/* Drop boxes */
+.drop{
+  border:2px dashed #999; min-width:90px; min-height:46px;
+  padding:8px 12px; border-radius:8px; display:flex; align-items:center; justify-content:center;
+  background:#fafafa; font-size:1.6vw; font-weight:bold;
+}
+.drop.filled{ border-style:solid; }
+
+/* Digit boxes */
+.digit-box-wrapper{ display:flex; justify-content:center; align-items:center; gap:0.8vw; margin-top:0.8vw; }
+.digit-boxes{ display:flex; gap:0.4vw; justify-content:center; }
+.digit-container{ display:flex; flex-direction:column; align-items:center; width:6vw; }
+.digit-container input{ width:6vw; height:6vw; font-size:2.5vw; text-align:center; margin:0.1vw 0; }
+.digit-container button{ width:100%; padding:0.3vw; font-size:1.2vw; cursor:pointer; }
+
+/* Increment buttons */
+.increment-container{ display:flex; flex-direction:column; }
+.increment-container button{
+  width:3.8vw; height:3.8vw; font-size:1.8vw; font-weight:bold;
+  background:#28a745; color:#fff; border:none; border-radius:8px; cursor:pointer; margin-bottom:0.3vw;
+}
+.increment-container button:active{ background:#218838; }
+
+/* Expand table */
+.expand-container{ display:none; margin-top:8px; overflow-x:auto; }
+table{ border-collapse:collapse; margin:0 auto; width:95vw; }
+th,td{ border:1px solid #333; text-align:center; width:var(--column-width); word-wrap:break-word; white-space:normal; padding:0.3vw; }
+th{ background:#f4f4f4; font-weight:700; font-size:1.6vw; }
+tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
+.highlight, .highlight-tamil, .table-highlight{ background:yellow; transition:background-color 0.4s ease; padding:3px; border-radius:5px; }
+
+@media (max-width: 768px){
+  .mode-buttons button, .action-buttons button{ font-size:14px; padding:6px 10px; }
+  .tile{ font-size:14px; }
+  .timers-inline{ font-size:14px; }
+}
+
+.tts-output {
+  text-align: center;
+  font-size: 2.5vw; /* Bigger font */
+  font-weight: bold;
+  margin: 12px auto;
+  color: #333;
+  line-height: 1.6;
+}
+#tamilOutput {
+  font-size: 2vw; /* Tamil slightly bigger for readability */
+  font-family: 'Latha', 'Noto Sans Tamil', sans-serif;
+}
+#englishOutput {
+  font-size: 2.5vw;
+}
+
+
+
+</style>
+</head>
+<body>
+<!-- ✅ Header -->
+<div class="header-bar">
+  <h1>Number Names Game</h1>
+  <div class="scroll-text"><span>Welcome To Panchayat Union Primary School, Anjalam Melur-621 208, Tamil Nadu, India.</span></div>
+</div>
+
+<!-- ✅ Buttons + Timers + Score -->
+<div class="top-controls">
+  <div class="mode-buttons">
+    <button onclick="setMode('manual')">Input</button>
+    <button onclick="setMode('random')">Random</button>
+  </div>
+  <div class="action-buttons">
+<button onclick="enableFullScreen(); expandNumber();">Practise</button>
+<button onclick="enableFullScreen(); startPlayMode();">Play</button>
+    <button onclick="submitResult()">Submit</button>
+  </div>
+  <div class="timers-inline">
+    <div>Page: <span class="timer-badge" id="pageTimer">00h:00m:00s</span></div>
+    <div>Play: <span class="timer-badge" id="playTimer">00h:00m:00s</span></div>
+    <div id="score">Score: 0 of 0 (0.00%)</div>
+  </div>
+</div>
+
+<!-- ✅ Number boxes + arrows -->
+<div class="digit-box-wrapper">
+  <div class="digit-boxes" id="digitBoxes"></div>
+  <div class="increment-container">
+    <button id="incrementBtn">▲</button>
+    <button id="decrementBtn">▼</button>
+  </div>
+</div>
+
+<!-- ✅ Expand section -->
+<div class="expand-container" id="expandContainer">
+<table>
+<thead>
+<tr>
+<th>Hundred<br/>Crores</th>
+<th>Ten<br/>Crores</th>
+<th>Crores</th>
+<th>Ten<br/>Lakhs</th>
+<th>Lakhs</th>
+<th>Ten<br/>Thousands</th>
+<th>Thousands</th>
+<th>Hundreds</th>
+<th>Tens</th>
+<th>Ones</th>
+</tr>
+<tr>
+<th>நூறு கோடி</th><th>பத்து கோடி</th><th>கோடி</th><th>பத்து இலட்சம்</th><th>இலட்சம்</th><th>பத்தாயிரம்</th><th>ஆயிரம்</th><th>நூறு</th><th>பத்து</th><th>ஒன்று</th>
+</tr>
+</thead>
+<tbody><tr id="expandedRow"></tr></tbody>
+</table>
+</div>
+
+<div class="tts-output" id="englishOutput"></div>
+<div class="tts-output" id="tamilOutput"></div>
+
+<!-- ✅ Drag & Drop area -->
+<div id="dragDropArea">
+  <div class="drag-line" id="engDrags"></div>
+  <div class="drop-line" id="engDrops"></div>
+
+  <div class="drag-line" id="tamDrags"></div>
+  <div class="drop-line" id="tamDrops"></div>
+</div>
+
+
+
+
+
+
+
+
+<script>
+// ✅ Format time consistently
+/* =========================
+   Timer Logic: Both in 00h:00m:00s format
+========================= */
+/* =========================
+   Timers — Unified in 00h:00m:00s format
+========================= */
+function formatTime(seconds) {
+  const h = String(Math.floor(seconds / 3600)).padStart(2, '0');
+  const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+  const s = String(seconds % 60).padStart(2, '0');
+  return `${h}h:${m}m:${s}s`;
+}
+
+// ✅ Page Timer (starts when page loads)
+let pageTime = 0;
+setInterval(() => {
+  pageTime++;
+  document.getElementById('pageTimer').textContent = formatTime(pageTime);
+}, 1000);
+
+// ✅ Play Timer
+let playTime = 0;
+let playInterval = null;
+
+function startPlayMode() {
+  // Clear old timer
+  if (playInterval) clearInterval(playInterval);
+
+  // Reset Play Timer
+  playTime = 0;
+  document.getElementById('playTimer').textContent = formatTime(playTime);
+
+  // Start counting
+  playInterval = setInterval(() => {
+    playTime++;
+    document.getElementById('playTimer').textContent = formatTime(playTime);
+  }, 1000);
+
+  // ✅ Keep your existing Play Mode logic after this
+}
+
+function stopPlayTimer() {
+  if (playInterval) {
+    clearInterval(playInterval);
+    playInterval = null;
+  }
+}
+
+// ✅ Dummy score calculation
+function submitResult() {
+  const engDrops = Array.from(document.querySelectorAll('#engDrops .drop'));
+  const tamDrops = Array.from(document.querySelectorAll('#tamDrops .drop'));
+  let correct = 0, total = engDrops.length + tamDrops.length;
+
+  function mark(dz) {
+    const placed = dz.querySelector('.tile');
+    const expected = dz.dataset.expected;
+    if (placed && placed.textContent.trim() === expected) {
+      correct++; dz.classList.add('correct'); dz.classList.remove('incorrect');
+    } else {
+      dz.classList.add('incorrect'); dz.classList.remove('correct');
+    }
+  }
+  engDrops.forEach(mark); tamDrops.forEach(mark);
+
+  stopPlayTimer();
+
+  const percentFixed = total > 0 ? ((correct / total) * 100).toFixed(2) : "0.00";
+  document.getElementById('score').textContent = `Score: ${correct} of ${total} (${percentFixed}%)`;
+}
+
+function enableFullScreen() {
+  const elem = document.documentElement; // full page
+  if (elem.requestFullscreen) {
+    elem.requestFullscreen();
+  } else if (elem.mozRequestFullScreen) { // Firefox
+    elem.mozRequestFullScreen();
+  } else if (elem.webkitRequestFullscreen) { // Chrome, Safari
+    elem.webkitRequestFullscreen();
+  } else if (elem.msRequestFullscreen) { // IE/Edge
+    elem.msRequestFullscreen();
+  }
+}
+
+
+
+/* =========================
+  Build digit boxes (+ arrows)
+========================= */
+const digitBoxes = document.getElementById('digitBoxes');
+for(let i=0;i<10;i++){
+  const container = document.createElement('div');
+  container.className = 'digit-container';
+
+  const upBtn = document.createElement('button');
+  upBtn.textContent = '▲';
+  upBtn.onclick = () => changeDigit(i, 1);
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.maxLength = 1;
+  input.className = 'digit';
+
+  const downBtn = document.createElement('button');
+  downBtn.textContent = '▼';
+  downBtn.onclick = () => changeDigit(i, -1);
+
+  container.appendChild(upBtn);
+  container.appendChild(input);
+  container.appendChild(downBtn);
+  digitBoxes.appendChild(container);
+}
+
+/* =========================
+  Mode handling
+========================= */
+let currentMode = 'manual';
+
+function setMode(mode){
+  currentMode = mode;
+  const digits = document.querySelectorAll('.digit');
+
+  if(speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+
+  document.getElementById('expandedRow').innerHTML = '';
+  document.getElementById('expandContainer').style.display = 'none';
+  document.getElementById('englishOutput').innerHTML = '';
+  document.getElementById('tamilOutput').innerHTML = '';
+  document.getElementById('engDrags').innerHTML='';
+  document.getElementById('tamDrags').innerHTML='';
+  document.getElementById('engDrops').innerHTML='';
+  document.getElementById('tamDrops').innerHTML='';
+  document.getElementById('score').textContent='';
+
+  document.querySelectorAll('.highlight, .table-highlight').forEach(el=>el.classList.remove('highlight','table-highlight'));
+
+  if(mode==='random'){
+    const lens=[4,5,6,7,8,9,10];
+    const L=lens[Math.floor(Math.random()*lens.length)];
+    let rand=Math.floor(Math.random()*Math.pow(10,L)).toString();
+    while(rand.length<L || rand.startsWith('0')){
+      rand=Math.floor(Math.random()*Math.pow(10,L)).toString();
+    }
+    digits.forEach((el,i)=> el.value = (i<10 - rand.length)?'': rand[i-(10 - rand.length)]);
+  } else {
+    digits.forEach(el=> el.value='');
+  }
+}
+
+/* Change a single digit */
+function changeDigit(index,delta){
+  const input=document.querySelectorAll('.digit')[index];
+  let val=input.value===''?0:parseInt(input.value,10);
+  val+=delta;
+  if(val>9) val=0;
+  if(val<0) val=9;
+  input.value=val;
+}
+
+/* Increment/Decrement whole number */
+const incrementBtn=document.getElementById('incrementBtn');
+const decrementBtn=document.getElementById('decrementBtn');
+let incrementInterval=null;
+
+function getCurrentNumber(){ return document.querySelectorAll('.digit'); }
+function setNumber(numStr){
+  const digits = getCurrentNumber();
+  while(numStr.length<10) numStr='0'+numStr;
+  for(let i=0;i<10;i++) digits[i].value=numStr[i];
+}
+function adjustNumber(step){
+  let numStr=Array.from(getCurrentNumber()).map(d=>d.value===''?'0':d.value).join('');
+  let num=parseInt(numStr,10);
+  num+=step;
+  if(num<0) num=0;
+  if(num>1000000000) num=1000000000;
+  setNumber(num.toString());
+}
+function startIncrement(step){ incrementInterval=setInterval(()=>adjustNumber(step),100); }
+function stopIncrement(){ clearInterval(incrementInterval); incrementInterval=null; }
+
+['mousedown','touchstart'].forEach(evt=>{
+  incrementBtn.addEventListener(evt,()=>startIncrement(1));
+  decrementBtn.addEventListener(evt,()=>startIncrement(-1));
+});
+['mouseup','mouseleave','touchend','touchcancel'].forEach(evt=>{
+  incrementBtn.addEventListener(evt,stopIncrement);
+  decrementBtn.addEventListener(evt,stopIncrement);
+});
+
+/* =========================
+  Expand & Speak (TTS)
+========================= */
+function expandNumber(){
+  const digits = Array.from(document.querySelectorAll('.digit')).map(d=>d.value.trim());
+  const row = document.getElementById('expandedRow');
+  row.innerHTML='';
+
+  digits.forEach(d=>{
+    const td=document.createElement('td');
+    td.textContent = d || ''; // leave blank
+    row.appendChild(td);
+  });
+
+  document.getElementById('expandContainer').style.display='block';
+
+  const number = digits.join('').replace(/^0+/,'') || '0';
+  speakFullTTS(number,digits);
+}
+
+/* English & Tamil conversion + TTS */
+function speakFullTTS(number,digits){
+  const full=digits.map(d=>d||'0').join('');
+  const croresVal=parseInt(full.substr(0,3),10);
+  const lakhsVal=parseInt(full.substr(3,2),10);
+  const thousandsVal=parseInt(full.substr(5,2),10);
+  const unitsVal=parseInt(full.substr(7,3),10);
+
+  const sectionVals=[croresVal,lakhsVal,thousandsVal,unitsVal];
+  const engLabels=['crore','lakh','thousand',''];
+  const tamLabels=['கோடி','இலட்சம்','ஆயிரம்',''];
+  const groupsBase=[[0,3],[3,5],[5,7],[7,10]];
+
+  const englishParts=[], tamilParts=[], partsGroups=[];
+
+  for(let i=0;i<4;i++){
+    const v=sectionVals[i];
+    if(v>0){
+      const hasNext=sectionVals.slice(i+1).some(x=>x>0);
+      englishParts.push(convertSectionToEnglish(v,engLabels[i]));
+      tamilParts.push(convertSectionToTamil(v,tamLabels[i],hasNext));
+      partsGroups.push(groupsBase[i]);
+    }
+  }
+
+  document.getElementById('englishOutput').innerHTML=englishParts.map(p=>`<span>${toTitleCase(p)}</span>`).join(' ');
+  document.getElementById('tamilOutput').innerHTML=tamilParts.map(p=>`<span>${p}</span>`).join(' ');
+
+  speakSections(englishParts,tamilParts,partsGroups);
+}
+
+/* Speak & highlight helper */
+function speakSections(engParts, tamParts, groups){
+  const engSpans = document.querySelectorAll('#englishOutput span');
+  const tamSpans = document.querySelectorAll('#tamilOutput span');
+  const tableCells = document.querySelectorAll('#expandedRow td');
+
+  function clearHighlights(){
+    engSpans.forEach(s => s.classList.remove('highlight'));
+    tamSpans.forEach(s => s.classList.remove('highlight'));
+    tableCells.forEach(c => c.classList.remove('table-highlight'));
+  }
+
+  function highlightSection(idx, lang){
+    clearHighlights();
+    const [start,end] = groups[idx];
+    const tableCells = document.querySelectorAll('#expandedRow td');
+    for(let i=start; i<end; i++){
+      if(tableCells[i] && tableCells[i].textContent !== ''){
+        tableCells[i].classList.add('table-highlight');
+      }
+    }
+    if(lang === 'en' && engSpans[idx]) engSpans[idx].classList.add('highlight');
+    if(lang === 'ta' && tamSpans[idx]) tamSpans[idx].classList.add('highlight');
+  }
+
+  function speakArray(parts, lang, cb){
+    let i=0;
+    function next(){
+      if(i >= parts.length){ cb(); return; }
+      highlightSection(i, lang);
+      const utter = new SpeechSynthesisUtterance(parts[i]);
+      utter.lang = (lang==='en') ? 'en-IN' : 'ta-IN';
+      utter.rate = 0.95;
+      utter.onend = () => { i++; next(); };
+      speechSynthesis.speak(utter);
+    }
+    next();
+  }
+
+  // Step 1: English then Tamil
+  speakArray(engParts, 'en', () => { clearHighlights(); speakArray(tamParts, 'ta', () => { clearHighlights(); }); });
+}
+
+/* Converters */
+function convertSectionToEnglish(value,label){
+  const a=["","one","two","three","four","five","six","seven","eight","nine","ten",
+  "eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+  const b=["","", "twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+  function inWords(n){
+    if(n===0) return "";
+    if(n<20) return a[n];
+    if(n<100) return b[Math.floor(n/10)] + (n%10? " "+a[n%10]:'');
+    if(n<1000) return a[Math.floor(n/100)] + " hundred" + (n%100? " and "+inWords(n%100):'');
+    return "";
+  }
+  const text=inWords(value);
+  return label? (text+" "+label): text;
+}
+
+function convertSectionToTamil(value, label, hasNext) {
+  const ones = ["","ஒன்று","இரண்டு","மூன்று","நான்கு","ஐந்து","ஆறு","ஏழு","எட்டு","ஒன்பது"];
+  const teens = ["பத்து","பதினொன்று","பன்னிரண்டு","பதின்மூன்று","பதினான்கு","பதினைந்து","பதினாறு","பதினேழு","பதினெட்டு","பத்தொன்பது"];
+  const tens = ["","","இருபத்து","முப்பத்து","நாற்பத்து","ஐம்பத்து","அறுபத்து","எழுபத்து","எண்பத்து","தொண்ணூற்று"];
+
+  function tamilInline(n) {
+    if (n === 0) return "";
+    if (n < 10) return ones[n];
+    if (n < 20) return teens[n - 10];
+    if (n < 100) {
+      const t = Math.floor(n / 10), o = n % 10;
+      let word = tens[t];
+      if (o) word += " " + ones[o]; // ✅ Add space between tens and ones
+      if (o === 0 && t >= 2) {
+        word = word.replace(/த்து$/, 'து').replace(/ற்று$/, 'று');
+      }
+      return word.trim();
+    }
+    const h = Math.floor(n / 100), r = n % 100;
+    let hundredWord = "";
+    if (r === 0) {
+      if (h === 1) hundredWord = "நூறு";
+      else if (h === 2) hundredWord = "இருநூறு";
+      else if (h === 3) hundredWord = "முன்னூறு";
+      else if (h === 4) hundredWord = "நானூறு";
+      else if (h === 5) hundredWord = "ஐந்நூறு";
+      else if (h === 6) hundredWord = "அறுநூறு";
+      else if (h === 7) hundredWord = "எழுநூறு";
+      else if (h === 8) hundredWord = "எண்ணூறு";
+      else if (h === 9) hundredWord = "தொள்ளாயிரம்";
+    } else {
+      if (h === 1) hundredWord = "நூற்று";
+      else if (h === 2) hundredWord = "இருநூற்று";
+      else if (h === 3) hundredWord = "முன்னூற்று";
+      else if (h === 4) hundredWord = "நானூற்று";
+      else if (h === 5) hundredWord = "ஐநூற்று";
+      else if (h === 6) hundredWord = "அறுநூற்று";
+      else if (h === 7) hundredWord = "எழுநூற்று";
+      else if (h === 8) hundredWord = "எண்ணூற்று";
+      else if (h === 9) hundredWord = "தொள்ளாயிரத்து";
+    }
+    return (hundredWord + (r ? " " + tamilInline(r) : "")).trim(); // ✅ Add space between hundreds and remainder
+  }
+
+  let word = tamilInline(value);
+
+  // Handle singular cases
+  if (value === 1 && (label === "இலட்சம்" || label === "கோடி")) { word = "ஒரு"; }
+  if (value === 1 && label === "ஆயிரம்") { word = ""; }
+
+  // Append label with proper suffix
+  if (label) {
+    if (hasNext) {
+      if (label === "கோடி") label = "கோடியே";
+      else if (label === "இலட்சம்") label = "இலட்சத்து";
+      else if (label === "ஆயிரம்") label = "ஆயிரத்து";
+    }
+    word += (word ? " " : "") + label; // ✅ Ensure space before label
+  }
+
+  return word.trim();
+}
+function toTitleCase(s){ return s.replace(/\b\w/g,m=>m.toUpperCase()).replace(/\bAnd\b/gi,"and"); }
+
+
+
+
+
+
+
+
+
+
+/* =========================
+  Timers (unchanged)
+========================= */
+let pageStart = Date.now(), pageTimerId=null;
+let playStart = null, playTimerId=null;
+
+function formatMMSS(ms){
+  const total = Math.floor(ms/1000);
+  const m = Math.floor(total/60).toString().padStart(2,'0');
+  const s = (total%60).toString().padStart(2,'0');
+  return `${m}:${s}`;
+}
+function startPageTimer(){
+  const badge = document.getElementById('pageTimer');
+  if(pageTimerId) clearInterval(pageTimerId);
+  pageStart = Date.now();
+  pageTimerId = setInterval(()=>{
+    badge.textContent = formatMMSS(Date.now()-pageStart);
+  }, 250);
+}
+function startPlayTimer(){
+  const badge = document.getElementById('playTimer');
+  if(playTimerId) clearInterval(playTimerId);
+  playStart = Date.now();
+  badge.textContent = "00:00";
+  playTimerId = setInterval(()=>{
+    badge.textContent = formatMMSS(Date.now()-playStart);
+  }, 250);
+}
+function stopPlayTimer(){
+  if(playTimerId){
+    clearInterval(playTimerId);
+    playTimerId = null;
+  }
+}
+window.addEventListener('load', startPageTimer);
+
+/* =========================
+  Utility: ensure element exists
+========================= */
+function ensureEl(id, tag='div'){
+  let el = document.getElementById(id);
+  if(!el){
+    el = document.createElement(tag);
+    el.id = id;
+    // place defaults in a small wrapper near the top if possible
+    const container = document.body.querySelector('#playArea') || document.body;
+    container.appendChild(el);
+  }
+  return el;
+}
+
+/* =========================
+  Drag & Drop helpers (minor styling applied inline)
+========================= */
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+function createTile(word, id, lang){
+  const d=document.createElement('div');
+  d.className='tile';
+  d.draggable=true;
+  d.id=id;
+  d.textContent=word;
+  d.style.fontWeight="bold";
+  d.style.display = "inline-block";
+  d.style.padding="6px 10px";
+  d.style.margin="4px";
+  d.style.borderRadius="8px";
+  d.style.cursor = "grab";
+  d.style.userSelect = "none";
+  if(lang==="ta"){ d.style.backgroundColor="#ffe4b5"; } // Tamil tiles colored
+  else { d.style.backgroundColor="#d0e8ff"; } // English tiles different color
+
+  d.addEventListener('dragstart', e=>{
+    e.dataTransfer.setData('text/plain', d.id);
+    // For Firefox setAllowedEffect
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  return d;
+}
+function createDrop(expected, idx, lang){
+  const dz=document.createElement('div');
+  dz.className='drop';
+  dz.dataset.expected = expected;
+  dz.dataset.idx = idx;
+  dz.dataset.lang = lang;
+  dz.style.minWidth="70px";
+  dz.style.minHeight="34px";
+  dz.style.border="2px dashed #888";
+  dz.style.display="inline-block";
+  dz.style.margin="6px";
+  dz.style.padding="4px";
+  dz.style.verticalAlign = "middle";
+  dz.addEventListener('dragover', e=> {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  });
+  dz.addEventListener('drop', e=>{
+    e.preventDefault();
+    const id = e.dataTransfer.getData('text/plain');
+    const tile = document.getElementById(id);
+    if(!tile) return;
+    if(tile.parentElement) tile.parentElement.classList.remove('filled');
+    dz.innerHTML='';
+    dz.appendChild(tile);
+    dz.classList.add('filled');
+    dz.classList.remove('correct','incorrect');
+  });
+  return dz;
+}
+function textToWords(selector){
+  const el = document.querySelector(selector);
+  const text = el ? el.textContent.trim() : "";
+  // collapse multiple spaces; this will put space between Tamil words if the source has them
+  return text.split(/\s+/).filter(Boolean);
+}
+
+/* =========================
+  TTS helper
+========================= */
+function speakTTS(text, lang){
+  if(!text) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang;
+  speechSynthesis.speak(u);
+}
+
+/* =========================
+  Play Mode — fixed: ensure text filled, capture before hide, ensure containers exist
+========================= */
+function startPlayMode(){
+  // Ensure output elements exist
+  const engEl = document.getElementById('englishOutput');
+  const tamEl = document.getElementById('tamilOutput');
+
+  const engEmpty = !engEl || !engEl.textContent.trim();
+  const tamEmpty = !tamEl || !tamEl.textContent.trim();
+  if((engEmpty || tamEmpty) && typeof expandNumber === 'function'){
+    expandNumber();
+  }
+
+  const engWords = textToWords('#englishOutput');
+  const tamWords = textToWords('#tamilOutput');
+
+  if(engEl) engEl.style.display = 'none';
+  if(tamEl) tamEl.style.display = 'none';
+
+  startPlayTimer();
+  const scoreEl = document.getElementById('score') || ensureEl('score','div');
+  scoreEl.textContent='';
+
+  // Ensure containers exist
+  const engDrops = ensureEl('engDrops','div'); engDrops.innerHTML='';
+  const tamDrops = ensureEl('tamDrops','div'); tamDrops.innerHTML='';
+  const engDrags = ensureEl('engDrags','div'); engDrags.innerHTML='';
+  const tamDrags = ensureEl('tamDrags','div'); tamDrags.innerHTML='';
+
+  // Speaker buttons above draggable sets
+  let engSpeaker = document.getElementById('engSpeaker');
+  if(!engSpeaker){
+    engSpeaker = document.createElement('button');
+    engSpeaker.id = 'engSpeaker';
+    engSpeaker.textContent = '🔊 Kindly hear the Number Name in English, Drag and Drop English Number Names in the box below:';
+    engSpeaker.style.display = 'block';
+    engSpeaker.style.margin = '6px auto';
+  }
+  engSpeaker.onclick = ()=> speakTTS(engWords.join(' '), "en-US");
+  engDrags.parentNode.insertBefore(engSpeaker, engDrags);
+
+  let tamSpeaker = document.getElementById('tamSpeaker');
+  if(!tamSpeaker){
+    tamSpeaker = document.createElement('button');
+    tamSpeaker.id = 'tamSpeaker';
+    tamSpeaker.textContent = '🔊 தமிழில் எண் பெயரைக் கேட்டு, தமிழ் எண் பெயர் வார்த்தைகளை இழுத்து, கீழுள்ள கட்டத்தில் இடுவீர்: ';
+    tamSpeaker.style.display = 'block';
+    tamSpeaker.style.margin = '6px auto';
+  }
+  tamSpeaker.onclick = ()=> speakTTS(tamWords.join(' '), "ta-IN");
+  tamDrags.parentNode.insertBefore(tamSpeaker, tamDrags);
+
+  // Build drops
+  engWords.forEach((w,i)=> engDrops.appendChild(createDrop(w,i,'en')));
+  tamWords.forEach((w,i)=> tamDrops.appendChild(createDrop(w,i,'ta')));
+
+  // Build draggables
+  shuffle(engWords.map((w,i)=>({w,i}))).forEach((o,idx)=>
+    engDrags.appendChild(createTile(o.w, `eng_${idx}_${o.i}`, 'en')));
+  shuffle(tamWords.map((w,i)=>({w,i}))).forEach((o,idx)=>
+    tamDrags.appendChild(createTile(o.w, `tam_${idx}_${o.i}`, 'ta')));
+}
+
+
+/* =========================
+  Submit: Score with %
+========================= */
+function submitResult(){
+  const engDrops = Array.from(document.querySelectorAll('#engDrops .drop'));
+  const tamDrops = Array.from(document.querySelectorAll('#tamDrops .drop'));
+  let correct = 0, total = engDrops.length + tamDrops.length;
+
+  function mark(dz){
+    const placed = dz.querySelector('.tile');
+    const expected = dz.dataset.expected;
+    if(placed && placed.textContent.trim() === expected){
+      correct++; dz.classList.add('correct'); dz.classList.remove('incorrect');
+    } else {
+      dz.classList.add('incorrect'); dz.classList.remove('correct');
+    }
+  }
+  engDrops.forEach(mark); tamDrops.forEach(mark);
+
+  // stop play timer
+  stopPlayTimer();
+
+  const percent = total>0 ? Math.round((correct/total)*100) : 0;
+  const scoreEl = document.getElementById('score') || ensureEl('score','div');
+  scoreEl.textContent = `${correct} of ${total} (${percent}%)`;
+}
+
+</script>
+</body>
+</html>
