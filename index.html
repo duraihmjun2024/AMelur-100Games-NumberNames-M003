@@ -55,7 +55,13 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
 .scroll-text span{ display:inline-block; padding-left:100%; animation:scroll-left 30s linear infinite; }
 @keyframes scroll-left{ 0%{transform:translateX(100%);} 100%{transform:translateX(-100%);} }
 
-/* Buttons + Timers + Score in same row */
+.timer-badge{
+  background:#7c2d12; color:#fef08a; padding:6px 12px; border-radius:999px;
+  font-weight:bold; display:inline-block; min-width:110px; text-align:center;
+  font-size:1.3vw; white-space:nowrap;
+}
+
+/* Buttons row */
 .top-controls{
   display:flex; flex-wrap:wrap; align-items:center; gap:1vw; margin:6px 8px; width:calc(100% - 16px);
 }
@@ -63,19 +69,8 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
   padding:0.8vw 1.2vw; font-size:1.6vw; font-weight:bold;
   cursor:pointer; background:#007bff; color:#fff; border:none; border-radius:8px;
 }
-.timers-inline{
-  display:flex; align-items:center; gap:14px; font-size:1.6vw; font-weight:bold;
-  flex:1; margin-left:0.8vw; flex-wrap:wrap;
-}
-.timer-badge{
-  background:#222; color:#fff; padding:6px 12px; border-radius:999px;
-  font-weight:bold; display:inline-block; min-width:115px; text-align:center; font-size:1.5vw;
-}
-#sessionTimer{ background:#7c2d12; color:#fef08a; }
-
-/* Score to the right */
-#score {
-  font-size:1.7vw; font-weight:bold; color:#007bff; margin-left:auto;
+#trialStatusMsg {
+  font-size: 1.4vw; font-weight: bold; color: #198754; margin-left: auto;
 }
 
 /* Instructions and draggable styling */
@@ -125,8 +120,7 @@ tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
 @media (max-width: 768px){
   .mode-buttons button, .action-buttons button{ font-size:14px; padding:6px 10px; }
   .tile{ font-size:14px; }
-  .timers-inline, .timer-badge{ font-size:13px; }
-  #userBadge{ font-size:12px; }
+  .timer-badge, #userBadge, #trialStatusMsg{ font-size:12px; }
 }
 
 .tts-output {
@@ -143,7 +137,7 @@ tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
 <div id="authOverlay">
   <div class="auth-card">
     <h2>Number Names Game</h2>
-    <p>Login with your Name &amp; Gmail (30-min continuous play)</p>
+    <p>Login with your Name &amp; Gmail (3 trials at 100% within 30 min)</p>
     <input type="text" id="authName" placeholder="Enter your Name" autocomplete="name"/>
     <input type="email" id="authEmail" placeholder="Gmail address (e.g. student@gmail.com)" autocomplete="email"/>
     <button id="sendOtpBtn" onclick="sendOtp()">Send OTP via Gmail</button>
@@ -156,23 +150,24 @@ tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
   </div>
 </div>
 
-<!-- 30-Min Session Lock Overlay -->
+<!-- Session Lock / Completed Overlay -->
 <div id="sessionLockOverlay">
   <div class="auth-card">
-    <h2>30-Minute Session Ended</h2>
-    <p>Your maximum 30-minute continuous gameplay window is over.</p>
+    <h2 id="lockTitle">Session Ended</h2>
+    <p id="lockMessage">Your maximum 30-minute continuous gameplay window is over.</p>
     <button class="verify-btn" onclick="requestNewOtpSession()">Request New OTP</button>
   </div>
 </div>
 
-<!-- Header -->
+<!-- Header with Time Left (Balance Time) -->
 <div class="header-bar">
   <h1>Number Names Game</h1>
   <div class="scroll-text"><span>Welcome To Panchayat Union Primary School, Anjalam Melur-621 208, Tamil Nadu, India.</span></div>
+  <span class="timer-badge" id="sessionTimer" title="Time Left">Time Left: 30m:00s</span>
   <div id="userBadge">Guest</div>
 </div>
 
-<!-- Buttons + Timers + Score -->
+<!-- Controls -->
 <div class="top-controls">
   <div class="mode-buttons">
     <button onclick="setMode('manual')">Input</button>
@@ -183,12 +178,7 @@ tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
     <button onclick="enableFullScreen(); startPlayMode();">Play</button>
     <button onclick="submitResult()">Submit</button>
   </div>
-  <div class="timers-inline">
-    <div>Page: <span class="timer-badge" id="pageTimer">00h:00m:00s</span></div>
-    <div>Play: <span class="timer-badge" id="playTimer">00h:00m:00s</span></div>
-    <div>Session Left: <span class="timer-badge" id="sessionTimer">30m:00s</span></div>
-    <div id="score">Score: 0 of 0 (0.00%)</div>
-  </div>
+  <div id="trialStatusMsg"></div>
 </div>
 
 <!-- Number boxes + arrows -->
@@ -230,20 +220,26 @@ tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
   <div class="drop-line" id="tamDrops"></div>
 </div>
 
-
-
 <script>
 /* =========================
-   GAS Backend Config & 30-Min Session
+   GAS Backend Config & 30-Min / 3-Trial Session
 ========================= */
-const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwRIQWqZOIHn6iCo1rfvtiuJ0yjmR-EIX_RW6tNZH2Tf0vEus9Yn00SaQyz2tedM0AK6Q/exec';
+const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyq_mJ8cdtnEu3CMpJK8VnedSYu9ynvb7lDEL6lMkOsVabe9BilAnFB0ljE_hhom9_Htg/exec';
 const SESSION_DURATION_MS = 30 * 60 * 1000;
+const MAX_TRIALS = 3;
 
-let currentUser = { name: '', email: '', sessionToken: '', expiresAt: 0 };
+let currentUser = { name: '', email: '', sessionToken: '', expiresAt: 0, trialsCompleted: 0 };
 let sessionCountdownInterval = null;
+let trialSubmitted = false;
 
 function setAuthMsg(text, isOk = false) {
   const el = document.getElementById('authMsg');
+  el.style.color = isOk ? '#198754' : '#d9534f';
+  el.textContent = text;
+}
+
+function setTrialStatus(text, isOk = true) {
+  const el = document.getElementById('trialStatusMsg');
   el.style.color = isOk ? '#198754' : '#d9534f';
   el.textContent = text;
 }
@@ -264,7 +260,14 @@ function formatMinSec(ms) {
   return `${m}m:${s}s`;
 }
 
-function lockGameSession(msg) {
+function formatTime(seconds) {
+  const h = String(Math.floor(seconds / 3600)).padStart(2, '0');
+  const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+  const s = String(seconds % 60).padStart(2, '0');
+  return `${h}h:${m}m:${s}s`;
+}
+
+function lockGameSession(msg, title = '30-Minute Session Ended') {
   stopPlayTimer();
   if (sessionCountdownInterval) {
     clearInterval(sessionCountdownInterval);
@@ -272,10 +275,10 @@ function lockGameSession(msg) {
   }
   if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
   sessionStorage.removeItem('nng_session');
-  document.getElementById('sessionTimer').textContent = '00m:00s';
-  const overlay = document.getElementById('sessionLockOverlay');
-  if (msg) overlay.querySelector('p').textContent = msg;
-  overlay.style.display = 'flex';
+  document.getElementById('sessionTimer').textContent = 'Time Left: 00m:00s';
+  document.getElementById('lockTitle').textContent = title;
+  if (msg) document.getElementById('lockMessage').textContent = msg;
+  document.getElementById('sessionLockOverlay').style.display = 'flex';
 }
 
 function requestNewOtpSession() {
@@ -283,16 +286,17 @@ function requestNewOtpSession() {
   document.getElementById('authOtp').value = '';
   document.getElementById('otpSection').style.display = 'none';
   document.getElementById('authOverlay').style.display = 'flex';
-  setAuthMsg('Request a fresh OTP for a new 30-minute session.', true);
+  setTrialStatus('');
+  setAuthMsg('Request a fresh OTP for a new 30-minute session (3 trials).', true);
 }
 
 function startSessionCountdown(expiresAt) {
   if (sessionCountdownInterval) clearInterval(sessionCountdownInterval);
   const tick = () => {
     const rem = expiresAt - Date.now();
-    document.getElementById('sessionTimer').textContent = formatMinSec(rem);
+    document.getElementById('sessionTimer').textContent = `Time Left: ${formatMinSec(rem)}`;
     if (rem <= 0) {
-      lockGameSession('Your 30-minute continuous gameplay window has expired.');
+      lockGameSession('Your 30-minute continuous gameplay window has expired.', '30-Minute Session Ended');
     }
   };
   tick();
@@ -301,7 +305,11 @@ function startSessionCountdown(expiresAt) {
 
 function ensureActiveSession() {
   if (!currentUser.sessionToken || Date.now() >= currentUser.expiresAt) {
-    lockGameSession('Session expired. Please request a new OTP to continue.');
+    lockGameSession('Session expired. Please request a new OTP to continue.', '30-Minute Session Ended');
+    return false;
+  }
+  if (currentUser.trialsCompleted >= MAX_TRIALS) {
+    lockGameSession('You have completed all 3 trials with 100% score!', 'All 3 Trials Completed');
     return false;
   }
   return true;
@@ -352,11 +360,13 @@ async function verifyOtp() {
         name: data.name,
         email: data.email,
         sessionToken: data.sessionToken || '',
-        expiresAt
+        expiresAt,
+        trialsCompleted: Number(data.trialsCompleted || 0)
       };
       sessionStorage.setItem('nng_session', JSON.stringify(currentUser));
       document.getElementById('userBadge').textContent = `${currentUser.name} (${currentUser.email})`;
       document.getElementById('authOverlay').style.display = 'none';
+      setTrialStatus(`Trial ${currentUser.trialsCompleted + 1} of ${MAX_TRIALS}`);
       startSessionCountdown(expiresAt);
       enableFullScreen();
     } else {
@@ -370,32 +380,17 @@ async function verifyOtp() {
 }
 
 /* =========================
-   Unified Timers (00h:00m:00s)
+   Background Play Timer (Hidden)
 ========================= */
-function formatTime(seconds) {
-  const h = String(Math.floor(seconds / 3600)).padStart(2, '0');
-  const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
-  const s = String(seconds % 60).padStart(2, '0');
-  return `${h}h:${m}m:${s}s`;
-}
-
-let pageTime = 0;
-setInterval(() => {
-  pageTime++;
-  document.getElementById('pageTimer').textContent = formatTime(pageTime);
-}, 1000);
-
 let playTime = 0;
 let playInterval = null;
 
 function startPlayTimer() {
   if (playInterval) clearInterval(playInterval);
   playTime = 0;
-  document.getElementById('playTimer').textContent = formatTime(playTime);
   playInterval = setInterval(() => {
     if (!ensureActiveSession()) return;
     playTime++;
-    document.getElementById('playTimer').textContent = formatTime(playTime);
   }, 1000);
 }
 
@@ -439,9 +434,6 @@ for (let i = 0; i < 10; i++) {
   digitBoxes.appendChild(container);
 }
 
-
-
-
 /* =========================
   Mode handling
 ========================= */
@@ -460,7 +452,7 @@ function setMode(mode) {
   document.getElementById('tamDrags').innerHTML = '';
   document.getElementById('engDrops').innerHTML = '';
   document.getElementById('tamDrops').innerHTML = '';
-  document.getElementById('score').textContent = 'Score: 0 of 0 (0.00%)';
+  trialSubmitted = false;
 
   document.querySelectorAll('.highlight, .table-highlight').forEach(el => el.classList.remove('highlight', 'table-highlight'));
 
@@ -658,7 +650,6 @@ function convertSectionToTamil(value, label, hasNext) {
 }
 function toTitleCase(s) { return s.replace(/\b\w/g, m => m.toUpperCase()).replace(/\bAnd\b/gi, "and"); }
 
-
 /* =========================
   Drag & Drop helpers
 ========================= */
@@ -721,15 +712,16 @@ function startPlayMode() {
 
   const engEl = document.getElementById('englishOutput');
   const tamEl = document.getElementById('tamilOutput');
-  if ((!engEl.textContent.trim() || !tamEl.textContent.trim())) expandNumber();
+  if (!engEl.textContent.trim() || !tamEl.textContent.trim()) expandNumber();
 
   const engWords = textToWords('#englishOutput');
   const tamWords = textToWords('#tamilOutput');
   engEl.style.display = 'none';
   tamEl.style.display = 'none';
 
+  trialSubmitted = false;
   startPlayTimer();
-  document.getElementById('score').textContent = 'Score: 0 of 0 (0.00%)';
+  setTrialStatus(`Trial ${currentUser.trialsCompleted + 1} of ${MAX_TRIALS} — In Progress`);
 
   const engDrops = document.getElementById('engDrops'); engDrops.innerHTML = '';
   const tamDrops = document.getElementById('tamDrops'); tamDrops.innerHTML = '';
@@ -766,15 +758,18 @@ function startPlayMode() {
 }
 
 /* =========================
-  Submit: Score + Save to GAS (30-Min Session Check)
+  Submit: Require 100% Score & Save Used Time to GAS
 ========================= */
 async function submitResult() {
   if (!ensureActiveSession()) return;
+  if (trialSubmitted) return;
 
   const engDrops = Array.from(document.querySelectorAll('#engDrops .drop'));
   const tamDrops = Array.from(document.querySelectorAll('#tamDrops .drop'));
-  let correct = 0, total = engDrops.length + tamDrops.length;
+  const total = engDrops.length + tamDrops.length;
+  if (total === 0) return;
 
+  let correct = 0;
   function mark(dz) {
     const placed = dz.querySelector('.tile');
     const expected = dz.dataset.expected;
@@ -786,36 +781,49 @@ async function submitResult() {
   }
   engDrops.forEach(mark);
   tamDrops.forEach(mark);
-  stopPlayTimer();
 
-  const percent = total > 0 ? ((correct / total) * 100).toFixed(2) : "0.00";
-  document.getElementById('score').textContent = `Score: ${correct} of ${total} (${percent}%)`;
+  // Require 100% score to save the trial
+  if (correct !== total) {
+    setTrialStatus('Fix the red boxes to achieve 100% and submit again.', false);
+    return;
+  }
+
+  stopPlayTimer();
+  trialSubmitted = true;
 
   if (currentUser.email) {
     const number = Array.from(document.querySelectorAll('.digit')).map(d => d.value || '0').join('').replace(/^0+/, '') || '0';
     try {
       const res = await callGas({
-        action: 'save_score',
+        action: 'save_trial',
         name: currentUser.name,
         email: currentUser.email,
         sessionToken: currentUser.sessionToken,
         number,
-        correct,
-        total,
-        percent: `${percent}%`,
-        playTime: formatTime(playTime),
-        pageTime: formatTime(pageTime)
+        isPerfect: true,
+        usedTime: formatTime(playTime)
       });
-      if (res && res.expired) {
+
+      if (res && res.ok) {
+        currentUser.trialsCompleted = Number(res.trialsCompleted || (currentUser.trialsCompleted + 1));
+        sessionStorage.setItem('nng_session', JSON.stringify(currentUser));
+        setTrialStatus(res.message || `Trial ${currentUser.trialsCompleted} saved!`, true);
+
+        if (res.sessionComplete || currentUser.trialsCompleted >= MAX_TRIALS) {
+          lockGameSession('All 3 trials completed with 100% score!', 'All 3 Trials Completed');
+        }
+      } else if (res && res.expired) {
         lockGameSession(res.message);
+      } else {
+        trialSubmitted = false;
+        setTrialStatus((res && res.message) || 'Could not save trial. Try again.', false);
       }
     } catch (e) {
-      console.warn('Score save failed:', e);
+      trialSubmitted = false;
+      setTrialStatus('Network error while saving trial.', false);
     }
   }
 }
 </script>
 </body>
 </html>
-
-
