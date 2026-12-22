@@ -1,4 +1,8 @@
 <!DOCTYPE html>
+<!-- ======================================================
+     PART-2: Number Names Game Frontend (index.html)
+     Version: 2026-12-22 21:18 IST
+     ====================================================== -->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -69,6 +73,9 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
   padding:0.8vw 1.2vw; font-size:1.6vw; font-weight:bold;
   cursor:pointer; background:#007bff; color:#fff; border:none; border-radius:8px;
 }
+.mode-buttons button:disabled, .action-buttons button:disabled{
+  background:#94a3b8; cursor:not-allowed; opacity:0.65;
+}
 #trialStatusMsg {
   font-size: 1.35vw; font-weight: bold; color: #198754; margin-left: auto;
 }
@@ -110,6 +117,7 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
   background:#28a745; color:#fff; border:none; border-radius:8px; cursor:pointer; margin-bottom:0.3vw;
 }
 .increment-container button:active{ background:#218838; }
+.increment-container button:disabled{ background:#94a3b8; opacity:0.5; cursor:not-allowed; }
 
 /* Expand table */
 .expand-container{ display:none; margin-top:8px; overflow-x:auto; }
@@ -172,13 +180,13 @@ tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
 <!-- Controls -->
 <div class="top-controls">
   <div class="mode-buttons">
-    <button onclick="setMode('manual')">Input</button>
-    <button onclick="setMode('random')">Random</button>
+    <button id="inputBtn" onclick="setMode('manual')">Input</button>
+    <button id="randomBtn" disabled title="Disabled for the entire game">Random</button>
   </div>
   <div class="action-buttons">
-    <button onclick="enableFullScreen(); expandNumber();">Practise</button>
-    <button onclick="enableFullScreen(); startPlayMode();">Play</button>
-    <button onclick="submitResult()">Submit</button>
+    <button id="practiseBtn" disabled title="Disabled for the entire game">Practise</button>
+    <button id="playBtn" onclick="enableFullScreen(); startPlayMode();">Play</button>
+    <button id="submitBtn" onclick="submitResult()">Submit</button>
   </div>
   <div id="trialStatusMsg"></div>
 </div>
@@ -226,7 +234,7 @@ tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
 /* =========================
    GAS Backend Config & 30-Min / 15-Trial Session
 ========================= */
-const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbww7QhfY1U6Hrw1faAyp4Yd0-nfteeggvCkGpSmYyXXme-MpBanMwlLA_LxDYNTKc_X7g/exec';
+const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxTsOX1_x7gaPgM8IedkRiwLlQZI-lQENROKGGDoTCB1qj1rqSA70wv4QoS_h2Npz8nVg/exec';
 const SESSION_DURATION_MS = 30 * 60 * 1000;
 const MAX_TRIALS = 15;
 
@@ -239,17 +247,46 @@ function getCurrentTrialNumber() {
 }
 
 function getTrialRangeConfig(trialNum) {
-  if (trialNum <= 3)  return { minDigits: 1, maxDigits: 3,  maxVal: 999,        label: 'Max 999' };
-  if (trialNum <= 6)  return { minDigits: 1, maxDigits: 5,  maxVal: 99999,      label: 'Up to 99,999' };
-  if (trialNum <= 9)  return { minDigits: 1, maxDigits: 7,  maxVal: 9999999,    label: 'Up to 99,99,999' };
-  if (trialNum <= 12) return { minDigits: 1, maxDigits: 10, maxVal: 9999999999, label: 'Your choice (up to 999,99,99,999)' };
-  return                     { minDigits: 1, maxDigits: 10, maxVal: 9999999999, label: 'Up to 999,99,99,999' };
+  if (trialNum <= 3)  return { minDigits: 2, maxDigits: 3,  minVal: 10,       maxVal: 999,        label: '2–3 Digits' };
+  if (trialNum <= 6)  return { minDigits: 4, maxDigits: 5,  minVal: 1000,     maxVal: 99999,      label: '4–5 Digits' };
+  if (trialNum <= 9)  return { minDigits: 6, maxDigits: 7,  minVal: 100000,   maxVal: 9999999,    label: '6–7 Digits' };
+  if (trialNum <= 12) return { minDigits: 8, maxDigits: 10, minVal: 10000000, maxVal: 9999999999, label: '8–10 Digits' };
+  return                     { minDigits: 3, maxDigits: 10, minVal: 100,      maxVal: 9999999999, label: '3–10 Digits' };
+}
+
+function generateRandomNumberForTrial(trialNum) {
+  const cfg = getTrialRangeConfig(trialNum);
+  const L = cfg.minDigits + Math.floor(Math.random() * (cfg.maxDigits - cfg.minDigits + 1));
+  const minForL = Math.pow(10, L - 1);
+  const maxForL = Math.pow(10, L) - 1;
+  return String(minForL + Math.floor(Math.random() * (maxForL - minForL + 1)));
+}
+
+function clearPlayOutputs() {
+  if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  document.getElementById('expandedRow').innerHTML = '';
+  document.getElementById('expandContainer').style.display = 'none';
+  document.getElementById('englishOutput').innerHTML = '';
+  document.getElementById('tamilOutput').innerHTML = '';
+  document.getElementById('engDrags').innerHTML = '';
+  document.getElementById('tamDrags').innerHTML = '';
+  document.getElementById('engDrops').innerHTML = '';
+  document.getElementById('tamDrops').innerHTML = '';
+  document.querySelectorAll('.highlight, .table-highlight').forEach(el => el.classList.remove('highlight', 'table-highlight'));
+}
+
+function displayNumberInBoxes(numStr) {
+  const digits = document.querySelectorAll('.digit');
+  const padStart = 10 - numStr.length;
+  digits.forEach((el, i) => {
+    el.value = i < padStart ? '' : numStr[i - padStart];
+  });
 }
 
 function applyTrialDigitConstraints() {
   const trialNum = getCurrentTrialNumber();
   const cfg = getTrialRangeConfig(trialNum);
-  const startIdx = 10 - cfg.maxDigits; // 0-based index of leftmost allowed digit box
+  const startIdx = 10 - cfg.maxDigits;
 
   const containers = document.querySelectorAll('#digitBoxes .digit-container');
   containers.forEach((container, idx) => {
@@ -260,6 +297,20 @@ function applyTrialDigitConstraints() {
     if (!allowed) input.value = '';
     btns.forEach(b => { b.disabled = !allowed; });
   });
+
+  // Always keep Random and Practise disabled until end of game
+  document.getElementById('randomBtn').disabled = true;
+  document.getElementById('practiseBtn').disabled = true;
+}
+
+function loadNextTrialNumber() {
+  clearPlayOutputs();
+  applyTrialDigitConstraints();
+  const trialNum = getCurrentTrialNumber();
+  const randNum = generateRandomNumberForTrial(trialNum);
+  displayNumberInBoxes(randNum);
+  trialSubmitted = false;
+  updateTrialHeaderStatus('Click Play');
 }
 
 function updateTrialHeaderStatus(extraNote = '') {
@@ -403,8 +454,7 @@ async function verifyOtp() {
       sessionStorage.setItem('nng_session', JSON.stringify(currentUser));
       document.getElementById('userBadge').textContent = `${currentUser.name} (${currentUser.email})`;
       document.getElementById('authOverlay').style.display = 'none';
-      applyTrialDigitConstraints();
-      updateTrialHeaderStatus();
+      loadNextTrialNumber();
       startSessionCountdown(expiresAt);
       enableFullScreen();
     } else {
@@ -476,46 +526,18 @@ for (let i = 0; i < 10; i++) {
 }
 
 /* =========================
-  Mode handling
+  Mode handling (Random disabled globally)
 ========================= */
 let currentMode = 'manual';
 
 function setMode(mode) {
-  currentMode = mode;
+  if (mode === 'random') return; // Disabled for entire game
+  currentMode = 'manual';
   applyTrialDigitConstraints();
-  const digits = document.querySelectorAll('.digit');
-  if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
-
-  document.getElementById('expandedRow').innerHTML = '';
-  document.getElementById('expandContainer').style.display = 'none';
-  document.getElementById('englishOutput').innerHTML = '';
-  document.getElementById('tamilOutput').innerHTML = '';
-  document.getElementById('engDrags').innerHTML = '';
-  document.getElementById('tamDrags').innerHTML = '';
-  document.getElementById('engDrops').innerHTML = '';
-  document.getElementById('tamDrops').innerHTML = '';
+  clearPlayOutputs();
+  document.querySelectorAll('.digit').forEach(el => { el.value = ''; });
   trialSubmitted = false;
-
-  document.querySelectorAll('.highlight, .table-highlight').forEach(el => el.classList.remove('highlight', 'table-highlight'));
-
-  const cfg = getTrialRangeConfig(getCurrentTrialNumber());
-
-  if (mode === 'random') {
-    const lens = [];
-    for (let d = cfg.minDigits; d <= cfg.maxDigits; d++) lens.push(d);
-    const L = lens[Math.floor(Math.random() * lens.length)];
-    let rand = String(Math.floor(Math.random() * Math.pow(10, L)));
-    while (rand.length < L || rand.startsWith('0') || Number(rand) > cfg.maxVal) {
-      rand = String(Math.min(cfg.maxVal, Math.floor(Math.random() * Math.pow(10, L))));
-      if (rand === '0') rand = '1';
-    }
-    digits.forEach((el, i) => {
-      if (el.disabled) { el.value = ''; return; }
-      el.value = (i < 10 - rand.length) ? '' : rand[i - (10 - rand.length)];
-    });
-  } else {
-    digits.forEach(el => { el.value = ''; });
-  }
+  updateTrialHeaderStatus('Enter number');
 }
 
 function changeDigit(index, delta) {
@@ -535,7 +557,7 @@ let incrementInterval = null;
 function getCurrentNumber() { return document.querySelectorAll('.digit'); }
 function setNumber(numStr) {
   const cfg = getTrialRangeConfig(getCurrentTrialNumber());
-  const clamped = Math.max(0, Math.min(cfg.maxVal, parseInt(numStr || '0', 10) || 0));
+  const clamped = Math.max(cfg.minVal, Math.min(cfg.maxVal, parseInt(numStr || '0', 10) || cfg.minVal));
   let s = String(clamped);
   while (s.length < 10) s = '0' + s;
   const digits = getCurrentNumber();
@@ -546,9 +568,9 @@ function setNumber(numStr) {
 function adjustNumber(step) {
   const cfg = getTrialRangeConfig(getCurrentTrialNumber());
   const numStr = Array.from(getCurrentNumber()).map(d => d.value === '' ? '0' : d.value).join('');
-  let num = parseInt(numStr, 10) || 0;
+  let num = parseInt(numStr, 10) || cfg.minVal;
   num += step;
-  if (num < 0) num = 0;
+  if (num < cfg.minVal) num = cfg.minVal;
   if (num > cfg.maxVal) num = cfg.maxVal;
   setNumber(String(num));
 }
@@ -767,6 +789,15 @@ function startPlayMode() {
   if (!ensureActiveSession()) return;
   applyTrialDigitConstraints();
 
+  const trialNum = getCurrentTrialNumber();
+  const cfg = getTrialRangeConfig(trialNum);
+  const rawNum = Array.from(document.querySelectorAll('.digit')).map(d => d.value || '0').join('').replace(/^0+/, '') || '0';
+  const numVal = Number(rawNum);
+  if (numVal < cfg.minVal || numVal > cfg.maxVal) {
+    setTrialStatus(`Please enter a ${cfg.label} number (${cfg.minVal} - ${cfg.maxVal}).`, false);
+    return;
+  }
+
   const engEl = document.getElementById('englishOutput');
   const tamEl = document.getElementById('tamilOutput');
   if (!engEl.textContent.trim() || !tamEl.textContent.trim()) expandNumber();
@@ -846,8 +877,9 @@ async function submitResult() {
 
   const cfg = getTrialRangeConfig(getCurrentTrialNumber());
   const number = Array.from(document.querySelectorAll('.digit')).map(d => d.value || '0').join('').replace(/^0+/, '') || '0';
-  if (Number(number) > cfg.maxVal) {
-    setTrialStatus(`Number exceeds ${cfg.label} for this trial.`, false);
+  const numVal = Number(number);
+  if (numVal < cfg.minVal || numVal > cfg.maxVal) {
+    setTrialStatus(`Number must be ${cfg.label} (${cfg.minVal} - ${cfg.maxVal}) for this trial.`, false);
     return;
   }
 
@@ -873,8 +905,7 @@ async function submitResult() {
         if (res.sessionComplete || currentUser.trialsCompleted >= MAX_TRIALS) {
           lockGameSession('All 15 trials completed with 100% score!', 'All 15 Trials Completed');
         } else {
-          applyTrialDigitConstraints();
-          updateTrialHeaderStatus('Saved!');
+          loadNextTrialNumber();
         }
       } else if (res && res.expired) {
         lockGameSession(res.message);
@@ -888,6 +919,9 @@ async function submitResult() {
     }
   }
 }
+
+// Keep Random and Practise disabled from initial page load
+applyTrialDigitConstraints();
 </script>
 </body>
 </html>
