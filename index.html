@@ -70,7 +70,7 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
   cursor:pointer; background:#007bff; color:#fff; border:none; border-radius:8px;
 }
 #trialStatusMsg {
-  font-size: 1.4vw; font-weight: bold; color: #198754; margin-left: auto;
+  font-size: 1.35vw; font-weight: bold; color: #198754; margin-left: auto;
 }
 
 /* Instructions and draggable styling */
@@ -99,7 +99,9 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
 .digit-boxes{ display:flex; gap:0.4vw; justify-content:center; }
 .digit-container{ display:flex; flex-direction:column; align-items:center; width:6vw; }
 .digit-container input{ width:6vw; height:6vw; font-size:2.5vw; text-align:center; margin:0.1vw 0; }
+.digit-container input:disabled{ background:#f1f5f9; color:#94a3b8; cursor:not-allowed; }
 .digit-container button{ width:100%; padding:0.3vw; font-size:1.2vw; cursor:pointer; }
+.digit-container button:disabled{ opacity:0.4; cursor:not-allowed; }
 
 /* Increment buttons */
 .increment-container{ display:flex; flex-direction:column; }
@@ -137,7 +139,7 @@ tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
 <div id="authOverlay">
   <div class="auth-card">
     <h2>Number Names Game</h2>
-    <p>Login with your Name &amp; Gmail (3 trials at 100% within 30 min)</p>
+    <p>Login with your Name &amp; Gmail (15 trials at 100% within 30 min)</p>
     <input type="text" id="authName" placeholder="Enter your Name" autocomplete="name"/>
     <input type="email" id="authEmail" placeholder="Gmail address (e.g. student@gmail.com)" autocomplete="email"/>
     <button id="sendOtpBtn" onclick="sendOtp()">Send OTP via Gmail</button>
@@ -222,15 +224,50 @@ tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
 
 <script>
 /* =========================
-   GAS Backend Config & 30-Min / 3-Trial Session
+   GAS Backend Config & 30-Min / 15-Trial Session
 ========================= */
-const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzebokL6syJc-1dxq0AJ5LyCooTNXU1w6z6FojJJJ2qNPLbX5rMxakt4VwI_g4rKlMpvQ/exec';
+const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwRIQWqZOIHn6iCo1rfvtiuJ0yjmR-EIX_RW6tNZH2Tf0vEus9Yn00SaQyz2tedM0AK6Q/exec';
 const SESSION_DURATION_MS = 30 * 60 * 1000;
-const MAX_TRIALS = 3;
+const MAX_TRIALS = 15;
 
 let currentUser = { name: '', email: '', sessionToken: '', expiresAt: 0, trialsCompleted: 0 };
 let sessionCountdownInterval = null;
 let trialSubmitted = false;
+
+function getCurrentTrialNumber() {
+  return Math.min(MAX_TRIALS, (currentUser.trialsCompleted || 0) + 1);
+}
+
+function getTrialRangeConfig(trialNum) {
+  if (trialNum <= 3)  return { minDigits: 1, maxDigits: 3,  maxVal: 999,        label: 'Max 999' };
+  if (trialNum <= 6)  return { minDigits: 1, maxDigits: 5,  maxVal: 99999,      label: 'Up to 99,999' };
+  if (trialNum <= 9)  return { minDigits: 1, maxDigits: 7,  maxVal: 9999999,    label: 'Up to 99,99,999' };
+  if (trialNum <= 12) return { minDigits: 1, maxDigits: 10, maxVal: 9999999999, label: 'Your choice (up to 999,99,99,999)' };
+  return                     { minDigits: 1, maxDigits: 10, maxVal: 9999999999, label: 'Up to 999,99,99,999' };
+}
+
+function applyTrialDigitConstraints() {
+  const trialNum = getCurrentTrialNumber();
+  const cfg = getTrialRangeConfig(trialNum);
+  const startIdx = 10 - cfg.maxDigits; // 0-based index of leftmost allowed digit box
+
+  const containers = document.querySelectorAll('#digitBoxes .digit-container');
+  containers.forEach((container, idx) => {
+    const allowed = idx >= startIdx;
+    const input = container.querySelector('input');
+    const btns = container.querySelectorAll('button');
+    input.disabled = !allowed;
+    if (!allowed) input.value = '';
+    btns.forEach(b => { b.disabled = !allowed; });
+  });
+}
+
+function updateTrialHeaderStatus(extraNote = '') {
+  const trialNum = getCurrentTrialNumber();
+  const cfg = getTrialRangeConfig(trialNum);
+  const base = `Trial ${trialNum} of ${MAX_TRIALS} (${cfg.label})`;
+  setTrialStatus(extraNote ? `${base} — ${extraNote}` : base, true);
+}
 
 function setAuthMsg(text, isOk = false) {
   const el = document.getElementById('authMsg');
@@ -287,7 +324,7 @@ function requestNewOtpSession() {
   document.getElementById('otpSection').style.display = 'none';
   document.getElementById('authOverlay').style.display = 'flex';
   setTrialStatus('');
-  setAuthMsg('Request a fresh OTP for a new 30-minute session (3 trials).', true);
+  setAuthMsg('Request a fresh OTP for a new 30-minute session (15 trials).', true);
 }
 
 function startSessionCountdown(expiresAt) {
@@ -309,7 +346,7 @@ function ensureActiveSession() {
     return false;
   }
   if (currentUser.trialsCompleted >= MAX_TRIALS) {
-    lockGameSession('You have completed all 3 trials with 100% score!', 'All 3 Trials Completed');
+    lockGameSession('You have completed all 15 trials with 100% score!', 'All 15 Trials Completed');
     return false;
   }
   return true;
@@ -366,7 +403,8 @@ async function verifyOtp() {
       sessionStorage.setItem('nng_session', JSON.stringify(currentUser));
       document.getElementById('userBadge').textContent = `${currentUser.name} (${currentUser.email})`;
       document.getElementById('authOverlay').style.display = 'none';
-      setTrialStatus(`Trial ${currentUser.trialsCompleted + 1} of ${MAX_TRIALS}`);
+      applyTrialDigitConstraints();
+      updateTrialHeaderStatus();
       startSessionCountdown(expiresAt);
       enableFullScreen();
     } else {
@@ -423,6 +461,9 @@ for (let i = 0; i < 10; i++) {
   input.type = 'text';
   input.maxLength = 1;
   input.className = 'digit';
+  input.addEventListener('input', () => {
+    input.value = input.value.replace(/\D/g, '').slice(0, 1);
+  });
 
   const downBtn = document.createElement('button');
   downBtn.textContent = '▼';
@@ -441,6 +482,7 @@ let currentMode = 'manual';
 
 function setMode(mode) {
   currentMode = mode;
+  applyTrialDigitConstraints();
   const digits = document.querySelectorAll('.digit');
   if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
 
@@ -456,21 +498,29 @@ function setMode(mode) {
 
   document.querySelectorAll('.highlight, .table-highlight').forEach(el => el.classList.remove('highlight', 'table-highlight'));
 
+  const cfg = getTrialRangeConfig(getCurrentTrialNumber());
+
   if (mode === 'random') {
-    const lens = [4, 5, 6, 7, 8, 9, 10];
+    const lens = [];
+    for (let d = cfg.minDigits; d <= cfg.maxDigits; d++) lens.push(d);
     const L = lens[Math.floor(Math.random() * lens.length)];
-    let rand = Math.floor(Math.random() * Math.pow(10, L)).toString();
-    while (rand.length < L || rand.startsWith('0')) {
-      rand = Math.floor(Math.random() * Math.pow(10, L)).toString();
+    let rand = String(Math.floor(Math.random() * Math.pow(10, L)));
+    while (rand.length < L || rand.startsWith('0') || Number(rand) > cfg.maxVal) {
+      rand = String(Math.min(cfg.maxVal, Math.floor(Math.random() * Math.pow(10, L))));
+      if (rand === '0') rand = '1';
     }
-    digits.forEach((el, i) => el.value = (i < 10 - rand.length) ? '' : rand[i - (10 - rand.length)]);
+    digits.forEach((el, i) => {
+      if (el.disabled) { el.value = ''; return; }
+      el.value = (i < 10 - rand.length) ? '' : rand[i - (10 - rand.length)];
+    });
   } else {
-    digits.forEach(el => el.value = '');
+    digits.forEach(el => { el.value = ''; });
   }
 }
 
 function changeDigit(index, delta) {
   const input = document.querySelectorAll('.digit')[index];
+  if (!input || input.disabled) return;
   let val = input.value === '' ? 0 : parseInt(input.value, 10);
   val += delta;
   if (val > 9) val = 0;
@@ -484,17 +534,23 @@ let incrementInterval = null;
 
 function getCurrentNumber() { return document.querySelectorAll('.digit'); }
 function setNumber(numStr) {
+  const cfg = getTrialRangeConfig(getCurrentTrialNumber());
+  const clamped = Math.max(0, Math.min(cfg.maxVal, parseInt(numStr || '0', 10) || 0));
+  let s = String(clamped);
+  while (s.length < 10) s = '0' + s;
   const digits = getCurrentNumber();
-  while (numStr.length < 10) numStr = '0' + numStr;
-  for (let i = 0; i < 10; i++) digits[i].value = numStr[i];
+  for (let i = 0; i < 10; i++) {
+    digits[i].value = digits[i].disabled ? '' : s[i];
+  }
 }
 function adjustNumber(step) {
-  let numStr = Array.from(getCurrentNumber()).map(d => d.value === '' ? '0' : d.value).join('');
-  let num = parseInt(numStr, 10);
+  const cfg = getTrialRangeConfig(getCurrentTrialNumber());
+  const numStr = Array.from(getCurrentNumber()).map(d => d.value === '' ? '0' : d.value).join('');
+  let num = parseInt(numStr, 10) || 0;
   num += step;
   if (num < 0) num = 0;
-  if (num > 1000000000) num = 1000000000;
-  setNumber(num.toString());
+  if (num > cfg.maxVal) num = cfg.maxVal;
+  setNumber(String(num));
 }
 function startIncrement(step) { incrementInterval = setInterval(() => adjustNumber(step), 100); }
 function stopIncrement() { clearInterval(incrementInterval); incrementInterval = null; }
@@ -709,6 +765,7 @@ function speakTTS(text, lang) {
 ========================= */
 function startPlayMode() {
   if (!ensureActiveSession()) return;
+  applyTrialDigitConstraints();
 
   const engEl = document.getElementById('englishOutput');
   const tamEl = document.getElementById('tamilOutput');
@@ -721,7 +778,7 @@ function startPlayMode() {
 
   trialSubmitted = false;
   startPlayTimer();
-  setTrialStatus(`Trial ${currentUser.trialsCompleted + 1} of ${MAX_TRIALS} — In Progress`);
+  updateTrialHeaderStatus('In Progress');
 
   const engDrops = document.getElementById('engDrops'); engDrops.innerHTML = '';
   const tamDrops = document.getElementById('tamDrops'); tamDrops.innerHTML = '';
@@ -782,9 +839,15 @@ async function submitResult() {
   engDrops.forEach(mark);
   tamDrops.forEach(mark);
 
-  // Require 100% score to save the trial
   if (correct !== total) {
     setTrialStatus('Fix the red boxes to achieve 100% and submit again.', false);
+    return;
+  }
+
+  const cfg = getTrialRangeConfig(getCurrentTrialNumber());
+  const number = Array.from(document.querySelectorAll('.digit')).map(d => d.value || '0').join('').replace(/^0+/, '') || '0';
+  if (Number(number) > cfg.maxVal) {
+    setTrialStatus(`Number exceeds ${cfg.label} for this trial.`, false);
     return;
   }
 
@@ -792,7 +855,6 @@ async function submitResult() {
   trialSubmitted = true;
 
   if (currentUser.email) {
-    const number = Array.from(document.querySelectorAll('.digit')).map(d => d.value || '0').join('').replace(/^0+/, '') || '0';
     try {
       const res = await callGas({
         action: 'save_trial',
@@ -807,10 +869,12 @@ async function submitResult() {
       if (res && res.ok) {
         currentUser.trialsCompleted = Number(res.trialsCompleted || (currentUser.trialsCompleted + 1));
         sessionStorage.setItem('nng_session', JSON.stringify(currentUser));
-        setTrialStatus(res.message || `Trial ${currentUser.trialsCompleted} saved!`, true);
 
         if (res.sessionComplete || currentUser.trialsCompleted >= MAX_TRIALS) {
-          lockGameSession('All 3 trials completed with 100% score!', 'All 3 Trials Completed');
+          lockGameSession('All 15 trials completed with 100% score!', 'All 15 Trials Completed');
+        } else {
+          applyTrialDigitConstraints();
+          updateTrialHeaderStatus('Saved!');
         }
       } else if (res && res.expired) {
         lockGameSession(res.message);
