@@ -1,24 +1,25 @@
 // ======================================================
-// PART-1: Google Apps Script Backend (Code.gs) — 30-Min Continuous Session
+// PART-1: Google Apps Script Backend (Code.gs) — 30-Min / 3 Perfect Trials
 // Target Sheet: 1f6qlGbqOWVrcieRk4bhW7FwRR6uHipWjrAaZ_THFfWo
 // ======================================================
 
-const SPREADSHEET_ID  = '1f6qlGbqOWVrcieRk4bhW7FwRR6uHipWjrAaZ_THFfWo';
-const SHEET_OTP       = 'OTP_Logs';
-const SHEET_SCORES    = 'Game_Scores';
-const OTP_TTL_MS      = 10 * 60 * 1000; // 10 min to enter OTP (adjust if needed)
-const SESSION_TTL_MS  = 30 * 60 * 1000; // 30 min continuous gameplay window
-const MAX_PLAY_SEC    = 30 * 60;        // 1800s cap for sanity checks
+const SPREADSHEET_ID   = '1f6qlGbqOWVrcieRk4bhW7FwRR6uHipWjrAaZ_THFfWo';
+const SHEET_OTP        = 'OTP_Logs';
+const SHEET_SCORES     = 'Game_Scores';
+const OTP_TTL_MS       = 10 * 60 * 1000; // 10 min to enter OTP
+const SESSION_TTL_MS   = 30 * 60 * 1000; // 30 min continuous gameplay window
+const MAX_TRIALS       = 3;              // Max 3 trials (100% score each) per OTP
+const MAX_PLAY_SEC     = 30 * 60;        // 1800s cap
 
 function doPost(e) {
   try {
     const data = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const action = data.action;
 
-    if (action === 'send_otp')       return jsonResponse_(handleSendOtp_(data));
-    if (action === 'verify_otp')     return jsonResponse_(handleVerifyOtp_(data));
-    if (action === 'check_session')  return jsonResponse_(handleCheckSession_(data));
-    if (action === 'save_score')     return jsonResponse_(handleSaveScore_(data));
+    if (action === 'send_otp')      return jsonResponse_(handleSendOtp_(data));
+    if (action === 'verify_otp')    return jsonResponse_(handleVerifyOtp_(data));
+    if (action === 'check_session') return jsonResponse_(handleCheckSession_(data));
+    if (action === 'save_trial')    return jsonResponse_(handleSaveTrial_(data));
 
     return jsonResponse_({ ok: false, message: 'Unknown action: ' + action });
   } catch (err) {
@@ -27,7 +28,7 @@ function doPost(e) {
 }
 
 function doGet() {
-  return jsonResponse_({ ok: true, message: 'Number Names Game 30-Min Session API is running.' });
+  return jsonResponse_({ ok: true, message: 'Number Names Game 30-Min / 3-Trial API is running.' });
 }
 
 function getOrCreateSheet_(name, headers) {
@@ -50,7 +51,11 @@ function isValidEmail_(email) {
 
 const OTP_HEADERS = [
   'Timestamp', 'Name', 'Email', 'OTP', 'OtpExpiresAt',
-  'Status', 'MailStatus', 'SessionToken', 'SessionExpiresAt'
+  'Status', 'MailStatus', 'SessionToken', 'SessionExpiresAt', 'TrialsCompleted'
+];
+
+const TRIAL_HEADERS = [
+  'Timestamp', 'Name', 'Email', 'Trial', 'Number', 'UsedTime', 'SessionStatus'
 ];
 
 function handleSendOtp_(data) {
@@ -67,7 +72,7 @@ function handleSendOtp_(data) {
 
   const sheet = getOrCreateSheet_(SHEET_OTP, OTP_HEADERS);
 
-  // Expire prior PENDING OTPs for this email so only the newest code is active
+  // Expire prior PENDING OTPs for this email
   const rows = sheet.getDataRange().getValues();
   for (let i = 1; i < rows.length; i++) {
     if (normalizeEmail_(rows[i][2]) === email && String(rows[i][5]) === 'PENDING') {
@@ -79,23 +84,23 @@ function handleSendOtp_(data) {
   try {
     MailApp.sendEmail({
       to: email,
-      subject: 'Number Names Game — OTP (30-Min Play Session)',
+      subject: 'Number Names Game — OTP (30-Min / 3 Trials)',
       body: [
         `Hello ${name},`,
         '',
         `Your OTP to start the Number Names Game is: ${otp}`,
-        'Once verified, you get a MAXIMUM of 30 minutes of continuous gameplay.',
+        'Once verified, you can complete 3 trials (100% score each) within 30 minutes.',
         '',
         'Panchayat Union Primary School, Anjalam Melur'
       ].join('\n')
     });
   } catch (err) {
     mailStatus = 'FAILED: ' + err.message;
-    sheet.appendRow([now, name, email, otp, otpExpiresAt, 'FAILED', mailStatus, '', '']);
+    sheet.appendRow([now, name, email, otp, otpExpiresAt, 'FAILED', mailStatus, '', '', 0]);
     return { ok: false, message: 'Could not send email OTP: ' + err.message };
   }
 
-  sheet.appendRow([now, name, email, otp, otpExpiresAt, 'PENDING', mailStatus, '', '']);
+  sheet.appendRow([now, name, email, otp, otpExpiresAt, 'PENDING', mailStatus, '', '', 0]);
   return { ok: true, message: 'OTP sent to your Gmail inbox.' };
 }
 
@@ -132,15 +137,18 @@ function handleVerifyOtp_(data) {
       sheet.getRange(i + 1, 6).setValue('ACTIVE');
       sheet.getRange(i + 1, 8).setValue(sessionToken);
       sheet.getRange(i + 1, 9).setValue(sessionExpiresAt);
+      sheet.getRange(i + 1, 10).setValue(0);
 
       return {
         ok: true,
-        message: 'OTP verified! 30-minute continuous play session started.',
+        message: 'OTP verified! Complete 3 trials within 30 minutes.',
         name: rows[i][1],
         email: rowEmail,
         sessionToken: sessionToken,
         expiresAt: sessionExpiresAt.getTime(),
-        remainingMs: SESSION_TTL_MS
+        remainingMs: SESSION_TTL_MS,
+        trialsCompleted: 0,
+        maxTrials: MAX_TRIALS
       };
     }
   }
@@ -171,7 +179,13 @@ function handleCheckSession_(data) {
   if (!found) return { ok: false, expired: true, message: 'Session not found.' };
 
   const expTime = new Date(found.row[8]);
+  const completed = Number(found.row[9] || 0);
   const now = new Date();
+
+  if (completed >= MAX_TRIALS) {
+    return { ok: false, expired: true, completed: true, trialsCompleted: completed, message: 'All 3 trials completed!' };
+  }
+
   if (isNaN(expTime.getTime()) || now > expTime) {
     sheet.getRange(found.rowIndex, 6).setValue('SESSION_EXPIRED');
     return { ok: false, expired: true, remainingMs: 0, message: '30-minute play session ended.' };
@@ -181,11 +195,13 @@ function handleCheckSession_(data) {
     ok: true,
     expired: false,
     expiresAt: expTime.getTime(),
-    remainingMs: expTime.getTime() - now.getTime()
+    remainingMs: expTime.getTime() - now.getTime(),
+    trialsCompleted: completed,
+    maxTrials: MAX_TRIALS
   };
 }
 
-function handleSaveScore_(data) {
+function handleSaveTrial_(data) {
   const email = normalizeEmail_(data.email);
   const token = String(data.sessionToken || '').trim();
 
@@ -202,32 +218,58 @@ function handleSaveScore_(data) {
     return {
       ok: false,
       expired: true,
-      message: 'Session expired (30-min limit). Score not accepted; request a new OTP.'
+      message: 'Session expired (30-min limit). Trial not accepted; request a new OTP.'
     };
   }
 
-  const scoreSheet = getOrCreateSheet_(SHEET_SCORES, [
-    'Timestamp', 'Name', 'Email', 'Number', 'Correct', 'Total',
-    'Percent', 'PlayTime', 'PageTime', 'SessionStatus'
-  ]);
+  const completed = Number(found.row[9] || 0);
+  if (completed >= MAX_TRIALS) {
+    return {
+      ok: false,
+      expired: true,
+      sessionComplete: true,
+      trialsCompleted: completed,
+      message: 'You have already completed all 3 trials for this OTP.'
+    };
+  }
 
-  const playSec = parseHmsToSec_(data.playTime);
-  const cappedPlayTime = playSec > MAX_PLAY_SEC ? formatSecToHms_(MAX_PLAY_SEC) : (data.playTime || '00h:00m:00s');
+  // Strictly enforce 100% score before saving
+  if (!data.isPerfect) {
+    return {
+      ok: false,
+      message: 'Every trial must have a 100% score before saving.'
+    };
+  }
 
+  const nextTrial = completed + 1;
+  const usedSec = parseHmsToSec_(data.usedTime);
+  const cappedUsedTime = usedSec > MAX_PLAY_SEC ? formatSecToHms_(MAX_PLAY_SEC) : (data.usedTime || '00h:00m:00s');
+
+  const scoreSheet = getOrCreateSheet_(SHEET_SCORES, TRIAL_HEADERS);
   scoreSheet.appendRow([
     new Date(),
     data.name || found.row[1] || '',
     email,
+    `Trial ${nextTrial}`,
     data.number || '',
-    Number(data.correct || 0),
-    Number(data.total || 0),
-    data.percent || '0.00%',
-    cappedPlayTime,
-    data.pageTime || '00h:00m:00s',
+    cappedUsedTime,
     sessionStatus
   ]);
 
-  return { ok: true, message: 'Score saved within 30-minute window!' };
+  otpSheet.getRange(found.rowIndex, 10).setValue(nextTrial);
+  if (nextTrial >= MAX_TRIALS) {
+    otpSheet.getRange(found.rowIndex, 6).setValue('COMPLETED');
+  }
+
+  return {
+    ok: true,
+    trialsCompleted: nextTrial,
+    maxTrials: MAX_TRIALS,
+    sessionComplete: nextTrial >= MAX_TRIALS,
+    message: nextTrial >= MAX_TRIALS
+      ? 'Trial 3 completed with 100%! All 3 trials are done.'
+      : `Trial ${nextTrial} saved (${cappedUsedTime})! You can now play Trial ${nextTrial + 1}.`
+  };
 }
 
 function parseHmsToSec_(hms) {
@@ -248,9 +290,6 @@ function jsonResponse_(obj) {
     .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
 }
-
-
-
 
 function authorizeMail() {
   MailApp.getRemainingDailyQuota();
