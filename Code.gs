@@ -1,5 +1,5 @@
 // ======================================================
-// PART-1: Google Apps Script Backend (Code.gs) — 30-Min / 3 Perfect Trials
+// PART-1: Google Apps Script Backend (Code.gs) — 30-Min / 15 Perfect Trials
 // Target Sheet: 1f6qlGbqOWVrcieRk4bhW7FwRR6uHipWjrAaZ_THFfWo
 // ======================================================
 
@@ -8,7 +8,7 @@ const SHEET_OTP        = 'OTP_Logs';
 const SHEET_SCORES     = 'Game_Scores';
 const OTP_TTL_MS       = 10 * 60 * 1000; // 10 min to enter OTP
 const SESSION_TTL_MS   = 30 * 60 * 1000; // 30 min continuous gameplay window
-const MAX_TRIALS       = 3;              // Max 3 trials (100% score each) per OTP
+const MAX_TRIALS       = 15;             // Max 15 trials (100% score each) per OTP
 const MAX_PLAY_SEC     = 30 * 60;        // 1800s cap
 
 function doPost(e) {
@@ -28,7 +28,7 @@ function doPost(e) {
 }
 
 function doGet() {
-  return jsonResponse_({ ok: true, message: 'Number Names Game 30-Min / 3-Trial API is running.' });
+  return jsonResponse_({ ok: true, message: 'Number Names Game 30-Min / 15-Trial API is running.' });
 }
 
 function getOrCreateSheet_(name, headers) {
@@ -47,6 +47,14 @@ function normalizeEmail_(email) {
 
 function isValidEmail_(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function getTrialMaxValue_(trialNum) {
+  if (trialNum <= 3)  return 999;
+  if (trialNum <= 6)  return 99999;
+  if (trialNum <= 9)  return 9999999;
+  if (trialNum <= 12) return 9999999999; // User's wish
+  return 9999999999;
 }
 
 const OTP_HEADERS = [
@@ -84,12 +92,13 @@ function handleSendOtp_(data) {
   try {
     MailApp.sendEmail({
       to: email,
-      subject: 'Number Names Game — OTP (30-Min / 3 Trials)',
+      subject: 'Number Names Game — OTP (30-Min / 15 Trials)',
       body: [
         `Hello ${name},`,
         '',
         `Your OTP to start the Number Names Game is: ${otp}`,
-        'Once verified, you can complete 3 trials (100% score each) within 30 minutes.',
+        'Once verified, you can complete 15 trials (100% score each) within 30 minutes.',
+        'Ranges: Trials 1-3 (<=999), 4-6 (<=99999), 7-9 (<=9999999), 10-12 (user choice), 13-15 (<=9999999999).',
         '',
         'Panchayat Union Primary School, Anjalam Melur'
       ].join('\n')
@@ -141,7 +150,7 @@ function handleVerifyOtp_(data) {
 
       return {
         ok: true,
-        message: 'OTP verified! Complete 3 trials within 30 minutes.',
+        message: 'OTP verified! Complete 15 trials within 30 minutes.',
         name: rows[i][1],
         email: rowEmail,
         sessionToken: sessionToken,
@@ -183,7 +192,7 @@ function handleCheckSession_(data) {
   const now = new Date();
 
   if (completed >= MAX_TRIALS) {
-    return { ok: false, expired: true, completed: true, trialsCompleted: completed, message: 'All 3 trials completed!' };
+    return { ok: false, expired: true, completed: true, trialsCompleted: completed, message: 'All 15 trials completed!' };
   }
 
   if (isNaN(expTime.getTime()) || now > expTime) {
@@ -229,11 +238,10 @@ function handleSaveTrial_(data) {
       expired: true,
       sessionComplete: true,
       trialsCompleted: completed,
-      message: 'You have already completed all 3 trials for this OTP.'
+      message: 'You have already completed all 15 trials for this OTP.'
     };
   }
 
-  // Strictly enforce 100% score before saving
   if (!data.isPerfect) {
     return {
       ok: false,
@@ -242,6 +250,17 @@ function handleSaveTrial_(data) {
   }
 
   const nextTrial = completed + 1;
+  const maxAllowed = getTrialMaxValue_(nextTrial);
+  const numStr = String(data.number || '0').replace(/\D/g, '') || '0';
+  const numVal = Number(numStr);
+
+  if (isNaN(numVal) || numVal > maxAllowed) {
+    return {
+      ok: false,
+      message: `Trial ${nextTrial} allows numbers up to ${maxAllowed}.`
+    };
+  }
+
   const usedSec = parseHmsToSec_(data.usedTime);
   const cappedUsedTime = usedSec > MAX_PLAY_SEC ? formatSecToHms_(MAX_PLAY_SEC) : (data.usedTime || '00h:00m:00s');
 
@@ -251,7 +270,7 @@ function handleSaveTrial_(data) {
     data.name || found.row[1] || '',
     email,
     `Trial ${nextTrial}`,
-    data.number || '',
+    numStr,
     cappedUsedTime,
     sessionStatus
   ]);
@@ -267,7 +286,7 @@ function handleSaveTrial_(data) {
     maxTrials: MAX_TRIALS,
     sessionComplete: nextTrial >= MAX_TRIALS,
     message: nextTrial >= MAX_TRIALS
-      ? 'Trial 3 completed with 100%! All 3 trials are done.'
+      ? 'Trial 15 completed with 100%! All 15 trials are done.'
       : `Trial ${nextTrial} saved (${cappedUsedTime})! You can now play Trial ${nextTrial + 1}.`
   };
 }
