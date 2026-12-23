@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- ======================================================
      PART-2 of 2: Number Names Game Frontend (index.html)
-     Version: 2026-12-23 07:06 IST
+     Version: 2026-12-23 21:02 IST
      ====================================================== -->
 <html lang="en">
 <head>
@@ -83,19 +83,19 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
 /* Instructions and draggable styling */
 .drag-line, .drop-line{
   display:flex; gap:8px; flex-wrap:wrap; justify-content:center;
-  min-height: 46px;
+  min-height: 37px;
 }
 .tile{
   border:2px solid #007bff; background:#e3f2fd;
-  padding:10px 14px; border-radius:10px;
+  padding:8px 14px; border-radius:10px;
   font-size:1.6vw; font-weight:bold; cursor:grab; user-select:none;
 }
 .tile:active{ cursor:grabbing; }
 
 /* Drop boxes */
 .drop{
-  border:2px dashed #999; min-width:90px; min-height:46px;
-  padding:8px 12px; border-radius:8px; display:flex; align-items:center; justify-content:center;
+  border:2px dashed #999; min-width:90px; min-height:37px;
+  padding:6px 12px; border-radius:8px; display:flex; align-items:center; justify-content:center;
   background:#fafafa; font-size:1.6vw; font-weight:bold;
 }
 .drop.filled{ border-style:solid; }
@@ -305,6 +305,7 @@ function lockAllQuestionControls() {
 function loadNextTrialNumber() {
   clearPlayOutputs();
   lockAllQuestionControls();
+  document.getElementById('playBtn').disabled = false;
   const trialNum = getCurrentTrialNumber();
   const randNum = generateRandomNumberForTrial(trialNum);
   displayNumberInBoxes(randNum);
@@ -357,6 +358,7 @@ function formatTime(seconds) {
 
 function lockGameSession(msg, title = '30-Minute Session Ended') {
   stopPlayTimer();
+  document.getElementById('playBtn').disabled = true;
   if (sessionCountdownInterval) {
     clearInterval(sessionCountdownInterval);
     sessionCountdownInterval = null;
@@ -825,6 +827,7 @@ function speakTTS(text, lang) {
 function startPlayMode() {
   if (!ensureActiveSession()) return;
   lockAllQuestionControls();
+  document.getElementById('playBtn').disabled = true;
 
   const engEl = document.getElementById('englishOutput');
   const tamEl = document.getElementById('tamilOutput');
