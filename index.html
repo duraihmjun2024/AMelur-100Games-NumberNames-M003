@@ -227,7 +227,7 @@ tbody td{ height:2.1vw; font-size:1.8vw; font-weight:bold; }
 <div class="header-bar">
   <h1>Number Names Game</h1>
   <div class="scroll-text"><span>Welcome To Panchayat Union Primary School, Anjalam Melur-621 208, Tamil Nadu, India.</span></div>
-  <span class="timer-badge" id="sessionTimer" title="Time Left">Time Left: 30m:00s</span>
+  <span class="timer-badge" id="sessionTimer" title="">30m:00s</span>
   <div id="userBadge">Guest</div>
 </div>
 
@@ -465,7 +465,7 @@ function lockGameSession(msg, title = '30-Minute Session Ended') {
   if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
   renderFinalReport();
   sessionStorage.removeItem('nng_session');
-  document.getElementById('sessionTimer').textContent = 'Time Left: 00m:00s';
+  document.getElementById('sessionTimer').textContent = '00m:00s';
   document.getElementById('lockTitle').textContent = title;
   if (msg) document.getElementById('lockMessage').textContent = msg;
   document.getElementById('sessionLockOverlay').style.display = 'flex';
@@ -487,7 +487,7 @@ function startSessionCountdown(expiresAt) {
   if (sessionCountdownInterval) clearInterval(sessionCountdownInterval);
   const tick = () => {
     const rem = expiresAt - Date.now();
-    document.getElementById('sessionTimer').textContent = `Time Left: ${formatMinSec(rem)}`;
+    document.getElementById('sessionTimer').textContent = `${formatMinSec(rem)}`;
     if (rem <= 0) {
       lockGameSession('Your 30-minute continuous gameplay window has expired.', '30-Minute Session Ended');
     }
