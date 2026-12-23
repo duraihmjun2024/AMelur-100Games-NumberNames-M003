@@ -1,5 +1,6 @@
 // ======================================================
 // PART-1: Google Apps Script Backend (Code.gs) — 30-Min / 15 Perfect Trials
+// Version: 2026-12-22 21:18 IST
 // Target Sheet: 1f6qlGbqOWVrcieRk4bhW7FwRR6uHipWjrAaZ_THFfWo
 // ======================================================
 
@@ -49,12 +50,12 @@ function isValidEmail_(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-function getTrialMaxValue_(trialNum) {
-  if (trialNum <= 3)  return 999;
-  if (trialNum <= 6)  return 99999;
-  if (trialNum <= 9)  return 9999999;
-  if (trialNum <= 12) return 9999999999; // User's wish
-  return 9999999999;
+function getTrialBounds_(trialNum) {
+  if (trialNum <= 3)  return { minVal: 10,       maxVal: 999,        minDigits: 2, maxDigits: 3  };
+  if (trialNum <= 6)  return { minVal: 1000,     maxVal: 99999,      minDigits: 4, maxDigits: 5  };
+  if (trialNum <= 9)  return { minVal: 100000,   maxVal: 9999999,    minDigits: 6, maxDigits: 7  };
+  if (trialNum <= 12) return { minVal: 10000000, maxVal: 9999999999, minDigits: 8, maxDigits: 10 };
+  return                     { minVal: 100,      maxVal: 9999999999, minDigits: 3, maxDigits: 10 };
 }
 
 const OTP_HEADERS = [
@@ -98,7 +99,7 @@ function handleSendOtp_(data) {
         '',
         `Your OTP to start the Number Names Game is: ${otp}`,
         'Once verified, you can complete 15 trials (100% score each) within 30 minutes.',
-        'Ranges: Trials 1-3 (<=999), 4-6 (<=99999), 7-9 (<=9999999), 10-12 (user choice), 13-15 (<=9999999999).',
+        'Digit Ranges: T1-3 (2-3 digits), T4-6 (4-5 digits), T7-9 (6-7 digits), T10-12 (8-10 digits), T13-15 (3-10 digits).',
         '',
         'Panchayat Union Primary School, Anjalam Melur'
       ].join('\n')
@@ -250,14 +251,14 @@ function handleSaveTrial_(data) {
   }
 
   const nextTrial = completed + 1;
-  const maxAllowed = getTrialMaxValue_(nextTrial);
+  const bounds = getTrialBounds_(nextTrial);
   const numStr = String(data.number || '0').replace(/\D/g, '') || '0';
   const numVal = Number(numStr);
 
-  if (isNaN(numVal) || numVal > maxAllowed) {
+  if (isNaN(numVal) || numVal < bounds.minVal || numVal > bounds.maxVal) {
     return {
       ok: false,
-      message: `Trial ${nextTrial} allows numbers up to ${maxAllowed}.`
+      message: `Trial ${nextTrial} requires a ${bounds.minDigits} to ${bounds.maxDigits} digit number (${bounds.minVal} - ${bounds.maxVal}).`
     };
   }
 
@@ -287,7 +288,7 @@ function handleSaveTrial_(data) {
     sessionComplete: nextTrial >= MAX_TRIALS,
     message: nextTrial >= MAX_TRIALS
       ? 'Trial 15 completed with 100%! All 15 trials are done.'
-      : `Trial ${nextTrial} saved (${cappedUsedTime})! You can now play Trial ${nextTrial + 1}.`
+      : `Trial ${nextTrial} saved (${cappedUsedTime})! Proceeding to Trial ${nextTrial + 1}.`
   };
 }
 
