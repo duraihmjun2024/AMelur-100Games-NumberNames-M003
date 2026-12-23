@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- ======================================================
      PART-2 of 2: Number Names Game Frontend (index.html)
-     Version: 2026-12-23 21:02 IST
+     Version: 2026-12-23 21:25 IST
      ====================================================== -->
 <html lang="en">
 <head>
@@ -16,127 +16,163 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
 #authOverlay, #sessionLockOverlay {
   position: fixed; inset: 0; background: rgba(0, 20, 50, 0.88);
   display: flex; align-items: center; justify-content: center;
-  z-index: 9999; padding: 16px;
+  z-index: 9999; padding: 12px;
 }
 #sessionLockOverlay { display: none; z-index: 10000; }
 .auth-card {
-  background: #ffffff; border-radius: 14px; padding: 24px 28px;
-  width: 100%; max-width: 400px; box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+  background: #ffffff; border-radius: 12px; padding: 18px 22px;
+  width: 100%; max-width: 390px; box-shadow: 0 12px 32px rgba(0,0,0,0.35);
   text-align: center;
 }
-.auth-card h2 { margin: 0 0 6px; color: #007bff; font-size: 22px; }
-.auth-card p  { margin: 0 0 16px; color: #444; font-size: 14px; }
+.auth-card h2 { margin: 0 0 6px; color: #007bff; font-size: 20px; }
+.auth-card p  { margin: 0 0 12px; color: #444; font-size: 13px; }
 .auth-card input {
-  width: 100%; box-sizing: border-box; padding: 10px 12px;
-  margin-bottom: 10px; border: 2px solid #cbd5e1; border-radius: 8px;
-  font-size: 16px; outline: none;
+  width: 100%; box-sizing: border-box; padding: 9px 11px;
+  margin-bottom: 8px; border: 2px solid #cbd5e1; border-radius: 8px;
+  font-size: 15px; outline: none;
 }
 .auth-card input:focus { border-color: #007bff; }
 .auth-card button {
-  width: 100%; padding: 11px; border: none; border-radius: 8px;
-  font-size: 16px; font-weight: bold; color: #fff; cursor: pointer;
+  width: 100%; padding: 10px; border: none; border-radius: 8px;
+  font-size: 15px; font-weight: bold; color: #fff; cursor: pointer;
   background: #198754; margin-top: 4px;
 }
 .auth-card button.verify-btn { background: #007bff; }
 .auth-card button:disabled { opacity: 0.6; cursor: not-allowed; }
 #authMsg {
-  margin-top: 12px; font-size: 14px; font-weight: bold;
-  min-height: 20px; color: #d9534f;
+  margin-top: 10px; font-size: 13px; font-weight: bold;
+  min-height: 18px; color: #d9534f;
 }
 #userBadge {
-  font-size: 1.2vw; background: #1e40af; padding: 4px 10px;
+  font-size: 1.15vw; background: #1e40af; padding: 3px 10px;
   border-radius: 999px; white-space: nowrap;
 }
 
 /* Header */
 .header-bar {
-  display:flex; justify-content:space-between; align-items:center; gap:10px;
-  background:#007bff; color:#fff; padding:8px 16px;
-  font-size:2vw; font-weight:bold;
+  display:flex; justify-content:space-between; align-items:center; gap:8px;
+  background:#007bff; color:#fff; padding:5px 12px;
+  font-size:1.7vw; font-weight:bold;
 }
-.header-bar h1 { margin:0; font-size:2vw; white-space:nowrap; }
-.scroll-text{ color:yellow; font-size:1.8vw; white-space:nowrap; overflow:hidden; flex:1; }
+.header-bar h1 { margin:0; font-size:1.7vw; white-space:nowrap; }
+.scroll-text{ color:yellow; font-size:1.45vw; white-space:nowrap; overflow:hidden; flex:1; }
 .scroll-text span{ display:inline-block; padding-left:100%; animation:scroll-left 30s linear infinite; }
 @keyframes scroll-left{ 0%{transform:translateX(100%);} 100%{transform:translateX(-100%);} }
 
 .timer-badge{
-  background:#7c2d12; color:#fef08a; padding:6px 12px; border-radius:999px;
-  font-weight:bold; display:inline-block; min-width:110px; text-align:center;
-  font-size:1.3vw; white-space:nowrap;
+  background:#7c2d12; color:#fef08a; padding:4px 10px; border-radius:999px;
+  font-weight:bold; display:inline-block; min-width:100px; text-align:center;
+  font-size:1.2vw; white-space:nowrap;
 }
 
 /* Buttons row */
 .top-controls{
-  display:flex; flex-wrap:wrap; align-items:center; gap:1vw; margin:6px 8px; width:calc(100% - 16px);
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:4px 8px; width:calc(100% - 16px);
 }
-.mode-buttons button, .action-buttons button{
-  padding:0.8vw 1.2vw; font-size:1.6vw; font-weight:bold;
-  cursor:pointer; background:#007bff; color:#fff; border:none; border-radius:8px;
+.action-buttons{ display:flex; gap:8px; }
+.action-buttons button{
+  padding:5px 12px; font-size:1.3vw; font-weight:bold;
+  cursor:pointer; background:#007bff; color:#fff; border:none; border-radius:7px;
 }
-.mode-buttons button:disabled, .action-buttons button:disabled{
+.action-buttons button:disabled{
   background:#94a3b8; cursor:not-allowed; opacity:0.65;
 }
 #trialStatusMsg {
-  font-size: 1.35vw; font-weight: bold; color: #198754; margin-left: auto;
+  font-size: 1.2vw; font-weight: bold; color: #198754; margin-left: auto;
 }
 
-/* Instructions and draggable styling */
-.drag-line, .drop-line{
-  display:flex; gap:8px; flex-wrap:wrap; justify-content:center;
-  min-height: 37px;
+/* Place value abbreviations + Digit boxes */
+.digit-box-wrapper{ display:flex; justify-content:center; align-items:center; margin:2px auto 4px; }
+.digit-boxes{ display:flex; gap:4px; justify-content:center; flex-wrap:nowrap; }
+.digit-container{ display:flex; flex-direction:column; align-items:center; width:6vw; min-width:30px; }
+.pv-abbr{
+  font-size:1vw; font-weight:bold; color:#0f172a; background:#e2e8f0;
+  border:1px solid #94a3b8; border-radius:4px; width:100%; text-align:center;
+  padding:1px 0; margin-bottom:2px; line-height:1.15;
 }
+.digit-container input{
+  width:100%; height:4vw; min-height:34px; max-height:48px;
+  font-size:2vw; text-align:center; margin:0; background:#f8fafc;
+  color:#0f172a; font-weight:bold; border:2px solid #cbd5e1; border-radius:6px;
+  box-sizing:border-box;
+}
+.digit-container input:disabled{ background:#f1f5f9; color:#334155; cursor:not-allowed; opacity:1; }
+
+/* Expand table */
+.expand-container{ display:none; margin-top:4px; overflow-x:auto; }
+table{ border-collapse:collapse; margin:0 auto; width:96vw; }
+th,td{ border:1px solid #333; text-align:center; width:var(--column-width); word-wrap:break-word; white-space:normal; padding:2px; }
+th{ background:#f4f4f4; font-weight:700; font-size:1.15vw; }
+tbody td{ height:2.1vw; font-size:1.8vw; font-weight:bold; }
+.highlight, .highlight-tamil, .table-highlight{ background:yellow; transition:background-color 0.3s ease; padding:2px; border-radius:4px; }
+
+.tts-output {
+  text-align: center; font-size: 1.6vw; font-weight: bold;
+  margin: 3px auto; color: #333; line-height: 1.3;
+}
+#tamilOutput { font-size: 1.45vw; font-family: 'Latha', 'Noto Sans Tamil', sans-serif; }
+#englishOutput { font-size: 1.6vw; }
+
+/* Drag & Drop area */
+#dragDropArea{ display:flex; flex-direction:column; gap:3px; margin:3px 6px 4px; }
+.drag-line, .drop-line{
+  display:flex; gap:5px; flex-wrap:wrap; justify-content:center;
+  min-height: 30px; padding:2px 4px; border-radius:6px;
+}
+.drag-line.drag-over{ outline:2px dashed #007bff; background:#f0f9ff; }
+
 .tile{
-  border:2px solid #007bff; background:#e3f2fd;
-  padding:8px 14px; border-radius:10px;
-  font-size:1.6vw; font-weight:bold; cursor:grab; user-select:none;
+  border:1.5px solid #007bff; background:#e3f2fd;
+  padding:4px 9px; border-radius:7px;
+  font-size:1.25vw; font-weight:bold; cursor:grab; user-select:none;
+  touch-action:none; line-height:1.15;
 }
 .tile:active{ cursor:grabbing; }
+.tile.dragging-source{ opacity:0.35; }
 
 /* Drop boxes */
 .drop{
-  border:2px dashed #999; min-width:90px; min-height:37px;
-  padding:6px 12px; border-radius:8px; display:flex; align-items:center; justify-content:center;
-  background:#fafafa; font-size:1.6vw; font-weight:bold;
+  border:1.5px dashed #999; min-width:62px; min-height:30px;
+  padding:3px 8px; border-radius:6px; display:flex; align-items:center; justify-content:center;
+  background:#fafafa; font-size:1.25vw; font-weight:bold;
 }
+.drop.drag-over{ border-style:solid; border-color:#007bff; background:#e0f2fe; }
 .drop.filled{ border-style:solid; }
 .drop.correct{ background:#d4edda !important; border-color:#28a745 !important; }
 .drop.incorrect{ background:#f8d7da !important; border-color:#dc3545 !important; }
 
-/* Digit boxes (locked read-only question display) */
-.digit-box-wrapper{ display:flex; justify-content:center; align-items:center; gap:0.8vw; margin-top:0.8vw; }
-.digit-boxes{ display:flex; gap:0.4vw; justify-content:center; }
-.digit-container{ display:flex; flex-direction:column; align-items:center; width:6vw; }
-.digit-container input{ width:6vw; height:6vw; font-size:2.5vw; text-align:center; margin:0.1vw 0; background:#f8fafc; color:#0f172a; font-weight:bold; border:2px solid #cbd5e1; border-radius:6px; }
-.digit-container input:disabled{ background:#f1f5f9; color:#334155; cursor:not-allowed; opacity:1; }
-.digit-container button{ width:100%; padding:0.3vw; font-size:1.2vw; cursor:not-allowed; opacity:0.35; }
-
-/* Increment buttons (locked) */
-.increment-container{ display:flex; flex-direction:column; }
-.increment-container button{
-  width:3.8vw; height:3.8vw; font-size:1.8vw; font-weight:bold;
-  background:#94a3b8; color:#fff; border:none; border-radius:8px; cursor:not-allowed; margin-bottom:0.3vw; opacity:0.45;
+.speaker-btn{
+  display:block; margin:2px auto; padding:3px 8px; font-size:1.05vw;
+  font-weight:bold; border:1px solid #cbd5e1; border-radius:6px;
+  background:#f8fafc; color:#0f172a; cursor:pointer;
+}
+#dropHelperBar{ display:flex; justify-content:center; gap:8px; margin:3px auto 2px; }
+#dropHelperBar button{
+  padding:4px 10px; font-size:1.05vw; font-weight:bold;
+  border:none; border-radius:6px; color:#fff; cursor:pointer;
 }
 
-/* Expand table */
-.expand-container{ display:none; margin-top:8px; overflow-x:auto; }
-table{ border-collapse:collapse; margin:0 auto; width:95vw; }
-th,td{ border:1px solid #333; text-align:center; width:var(--column-width); word-wrap:break-word; white-space:normal; padding:0.3vw; }
-th{ background:#f4f4f4; font-weight:700; font-size:1.6vw; }
-tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
-.highlight, .highlight-tamil, .table-highlight{ background:yellow; transition:background-color 0.4s ease; padding:3px; border-radius:5px; }
+/* Floating touch/pointer drag ghost */
+.drag-ghost{
+  position:fixed; left:0; top:0; z-index:10050; pointer-events:none;
+  border:2px solid #007bff; border-radius:8px; padding:5px 10px;
+  font-weight:bold; box-shadow:0 10px 24px rgba(0,0,0,0.28);
+  transform:translate(-50%, -50%);
+}
 
 @media (max-width: 768px){
-  .mode-buttons button, .action-buttons button{ font-size:14px; padding:6px 10px; }
-  .tile{ font-size:14px; }
-  .timer-badge, #userBadge, #trialStatusMsg{ font-size:12px; }
+  .header-bar, .header-bar h1{ font-size:13px; }
+  .scroll-text{ font-size:11px; }
+  .timer-badge, #userBadge{ font-size:10px; min-width:auto; padding:3px 7px; }
+  .action-buttons button{ font-size:12px; padding:5px 9px; }
+  #trialStatusMsg{ font-size:11px; }
+  .pv-abbr{ font-size:9px; }
+  .digit-container{ width:8.8vw; min-width:26px; }
+  .digit-container input{ height:34px; font-size:15px; }
+  .tile, .drop{ font-size:12px; min-height:28px; padding:3px 7px; }
+  .drop{ min-width:52px; }
+  .speaker-btn, #dropHelperBar button{ font-size:11px; }
 }
-
-.tts-output {
-  text-align: center; font-size: 2.5vw; font-weight: bold;
-  margin: 12px auto; color: #333; line-height: 1.6;
-}
-#tamilOutput { font-size: 2vw; font-family: 'Latha', 'Noto Sans Tamil', sans-serif; }
-#englishOutput { font-size: 2.5vw; }
 </style>
 </head>
 <body>
@@ -150,7 +186,7 @@ tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
     <input type="email" id="authEmail" placeholder="Gmail address (e.g. student@gmail.com)" autocomplete="email"/>
     <button id="sendOtpBtn" onclick="sendOtp()">Send OTP via Gmail</button>
 
-    <div id="otpSection" style="display:none; margin-top:12px;">
+    <div id="otpSection" style="display:none; margin-top:10px;">
       <input type="text" id="authOtp" placeholder="Enter 6-digit OTP" maxlength="6" inputmode="numeric"/>
       <button id="verifyOtpBtn" class="verify-btn" onclick="verifyOtp()">Verify &amp; Start Game</button>
     </div>
@@ -177,25 +213,16 @@ tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
 
 <!-- Controls -->
 <div class="top-controls">
-  <div class="mode-buttons">
-    <button id="inputBtn" disabled title="Locked: Students cannot change the question number">Input</button>
-    <button id="randomBtn" disabled title="Disabled for the entire game">Random</button>
-  </div>
   <div class="action-buttons">
-    <button id="practiseBtn" disabled title="Disabled for the entire game">Practise</button>
     <button id="playBtn" onclick="enableFullScreen(); startPlayMode();">Play</button>
     <button id="submitBtn" onclick="submitResult()">Submit</button>
   </div>
   <div id="trialStatusMsg"></div>
 </div>
 
-<!-- Number boxes + locked arrows -->
+<!-- Place-value abbreviations + locked digit boxes -->
 <div class="digit-box-wrapper">
   <div class="digit-boxes" id="digitBoxes"></div>
-  <div class="increment-container">
-    <button id="incrementBtn" disabled title="Locked">▲</button>
-    <button id="decrementBtn" disabled title="Locked">▼</button>
-  </div>
 </div>
 
 <!-- Expand section -->
@@ -203,14 +230,7 @@ tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
 <table>
 <thead>
 <tr>
-<th>Hundred<br/>Crores</th><th>Ten<br/>Crores</th><th>Crores</th>
-<th>Ten<br/>Lakhs</th><th>Lakhs</th><th>Ten<br/>Thousands</th>
-<th>Thousands</th><th>Hundreds</th><th>Tens</th><th>Ones</th>
-</tr>
-<tr>
-<th>நூறு கோடி</th><th>பத்து கோடி</th><th>கோடி</th>
-<th>பத்து இலட்சம்</th><th>இலட்சம்</th><th>பத்தாயிரம்</th>
-<th>ஆயிரம்</th><th>நூறு</th><th>பத்து</th><th>ஒன்று</th>
+<th>HC</th><th>TC</th><th>C</th><th>TL</th><th>L</th><th>TTh</th><th>Th</th><th>H</th><th>T</th><th>O</th>
 </tr>
 </thead>
 <tbody><tr id="expandedRow"></tr></tbody>
@@ -236,6 +256,7 @@ const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxRQiy8nFbyrYDW
 const SESSION_DURATION_MS = 30 * 60 * 1000;
 const MAX_TRIALS = 15;
 const TRIALS_PER_LEVEL = 3;
+const PLACE_VALUE_ABBRS = ['HC', 'TC', 'C', 'TL', 'L', 'TTh', 'Th', 'H', 'T', 'O'];
 
 let currentUser = { name: '', email: '', sessionToken: '', expiresAt: 0, trialsCompleted: 0 };
 let sessionCountdownInterval = null;
@@ -286,25 +307,16 @@ function displayNumberInBoxes(numStr) {
   });
 }
 
-function lockAllQuestionControls() {
-  document.getElementById('inputBtn').disabled = true;
-  document.getElementById('randomBtn').disabled = true;
-  document.getElementById('practiseBtn').disabled = true;
-  document.getElementById('incrementBtn').disabled = true;
-  document.getElementById('decrementBtn').disabled = true;
-
-  document.querySelectorAll('#digitBoxes .digit-container').forEach(container => {
-    const input = container.querySelector('input');
-    const btns = container.querySelectorAll('button');
+function lockQuestionInputs() {
+  document.querySelectorAll('#digitBoxes .digit').forEach(input => {
     input.disabled = true;
     input.readOnly = true;
-    btns.forEach(b => { b.disabled = true; });
   });
 }
 
 function loadNextTrialNumber() {
   clearPlayOutputs();
-  lockAllQuestionControls();
+  lockQuestionInputs();
   document.getElementById('playBtn').disabled = false;
   const trialNum = getCurrentTrialNumber();
   const randNum = generateRandomNumberForTrial(trialNum);
@@ -454,7 +466,7 @@ async function verifyOtp() {
         trialsCompleted: Number(data.trialsCompleted || 0)
       };
       sessionStorage.setItem('nng_session', JSON.stringify(currentUser));
-      document.getElementById('userBadge').textContent = `${currentUser.name} (${currentUser.email})`;
+      document.getElementById('userBadge').textContent = currentUser.name;
       document.getElementById('authOverlay').style.display = 'none';
       loadNextTrialNumber();
       startSessionCountdown(expiresAt);
@@ -498,16 +510,16 @@ function enableFullScreen() {
 }
 
 /* =========================
-  Build locked digit boxes (read-only display only)
+  Build place-value abbreviated headers + locked digit boxes
 ========================= */
 const digitBoxes = document.getElementById('digitBoxes');
 for (let i = 0; i < 10; i++) {
   const container = document.createElement('div');
   container.className = 'digit-container';
 
-  const upBtn = document.createElement('button');
-  upBtn.textContent = '▲';
-  upBtn.disabled = true;
+  const abbr = document.createElement('div');
+  abbr.className = 'pv-abbr';
+  abbr.textContent = PLACE_VALUE_ABBRS[i];
 
   const input = document.createElement('input');
   input.type = 'text';
@@ -516,13 +528,8 @@ for (let i = 0; i < 10; i++) {
   input.disabled = true;
   input.readOnly = true;
 
-  const downBtn = document.createElement('button');
-  downBtn.textContent = '▼';
-  downBtn.disabled = true;
-
-  container.appendChild(upBtn);
+  container.appendChild(abbr);
   container.appendChild(input);
-  container.appendChild(downBtn);
   digitBoxes.appendChild(container);
 }
 
@@ -669,8 +676,10 @@ function convertSectionToTamil(value, label, hasNext) {
 function toTitleCase(s) { return s.replace(/\b\w/g, m => m.toUpperCase()).replace(/\bAnd\b/gi, "and"); }
 
 /* =========================
-  Drag & Drop helpers (with return-to-origin support)
+  Drag & Drop helpers (Desktop + Tablet + Smartboard + Mobile Pointer Support)
 ========================= */
+let pointerDragState = null;
+
 function shuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -698,6 +707,33 @@ function returnTileToOrigin(tile) {
   }
 }
 
+function moveTileToDrop(tile, dz) {
+  if (!tile || !dz || tile.dataset.lang !== dz.dataset.lang) return;
+  const prevDrop = tile.parentElement && tile.parentElement.classList.contains('drop')
+    ? tile.parentElement
+    : null;
+
+  const existingTile = dz.querySelector('.tile');
+  if (existingTile && existingTile !== tile) {
+    if (prevDrop) {
+      prevDrop.appendChild(existingTile);
+      prevDrop.classList.add('filled');
+      prevDrop.classList.remove('correct', 'incorrect');
+    } else {
+      returnTileToOrigin(existingTile);
+    }
+  }
+
+  dz.innerHTML = '';
+  dz.appendChild(tile);
+  dz.classList.add('filled');
+  dz.classList.remove('correct', 'incorrect');
+
+  if (prevDrop && prevDrop !== dz && !prevDrop.querySelector('.tile')) {
+    prevDrop.classList.remove('filled', 'correct', 'incorrect');
+  }
+}
+
 function returnIncorrectDrops() {
   const wrongDrops = document.querySelectorAll('#engDrops .drop.incorrect, #tamDrops .drop.incorrect');
   wrongDrops.forEach(dz => {
@@ -719,21 +755,96 @@ function clearAllDropsToOrigin() {
 }
 
 function wireBankReturnZone(bankEl) {
-  bankEl.addEventListener('dragenter', e => {
-    e.preventDefault();
-  });
-  bankEl.addEventListener('dragover', e => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-  });
+  bankEl.addEventListener('dragenter', e => { e.preventDefault(); bankEl.classList.add('drag-over'); });
+  bankEl.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; bankEl.classList.add('drag-over'); });
+  bankEl.addEventListener('dragleave', () => bankEl.classList.remove('drag-over'));
   bankEl.addEventListener('drop', e => {
     e.preventDefault();
+    bankEl.classList.remove('drag-over');
     const id = e.dataTransfer.getData('text/plain');
     const tile = document.getElementById(id);
     if (!tile || tile.dataset.lang !== bankEl.dataset.lang) return;
     returnTileToOrigin(tile);
   });
 }
+
+function clearPointerDragHighlights() {
+  document.querySelectorAll('.drop.drag-over, .drag-line.drag-over').forEach(el => el.classList.remove('drag-over'));
+}
+
+function attachPointerDrag(tile) {
+  tile.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+
+    const ghost = document.createElement('div');
+    ghost.className = 'drag-ghost';
+    ghost.textContent = tile.textContent;
+    ghost.style.backgroundColor = tile.style.backgroundColor;
+    ghost.style.left = `${e.clientX}px`;
+    ghost.style.top = `${e.clientY}px`;
+    document.body.appendChild(ghost);
+
+    tile.classList.add('dragging-source');
+    pointerDragState = {
+      tile,
+      ghost,
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false
+    };
+  });
+}
+
+document.addEventListener('pointermove', e => {
+  if (!pointerDragState) return;
+  const { tile, ghost, startX, startY } = pointerDragState;
+  if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) {
+    pointerDragState.moved = true;
+  }
+  ghost.style.left = `${e.clientX}px`;
+  ghost.style.top = `${e.clientY}px`;
+
+  clearPointerDragHighlights();
+  ghost.style.display = 'none';
+  const target = document.elementFromPoint(e.clientX, e.clientY);
+  ghost.style.display = '';
+
+  const dropZone = target && target.closest ? target.closest('.drop') : null;
+  const bankZone = target && target.closest ? target.closest('.drag-line') : null;
+  if (dropZone && dropZone.dataset.lang === tile.dataset.lang) {
+    dropZone.classList.add('drag-over');
+  } else if (bankZone && bankZone.dataset.lang === tile.dataset.lang) {
+    bankZone.classList.add('drag-over');
+  }
+});
+
+function finishPointerDrag(e) {
+  if (!pointerDragState) return;
+  const { tile, ghost, moved } = pointerDragState;
+  ghost.remove();
+  tile.classList.remove('dragging-source');
+  clearPointerDragHighlights();
+
+  const clientX = (e && typeof e.clientX === 'number') ? e.clientX : parseFloat(ghost.style.left);
+  const clientY = (e && typeof e.clientY === 'number') ? e.clientY : parseFloat(ghost.style.top);
+  const target = document.elementFromPoint(clientX, clientY);
+
+  const dropZone = target && target.closest ? target.closest('.drop') : null;
+  const bankZone = target && target.closest ? target.closest('.drag-line') : null;
+
+  if (dropZone && dropZone.dataset.lang === tile.dataset.lang) {
+    moveTileToDrop(tile, dropZone);
+  } else if (bankZone && bankZone.dataset.lang === tile.dataset.lang) {
+    returnTileToOrigin(tile);
+  } else if (!moved && tile.parentElement && tile.parentElement.classList.contains('drop')) {
+    returnTileToOrigin(tile);
+  }
+  pointerDragState = null;
+}
+
+document.addEventListener('pointerup', finishPointerDrag);
+document.addEventListener('pointercancel', finishPointerDrag);
 
 function createTile(word, id, lang, originBankId) {
   const d = document.createElement('div');
@@ -743,7 +854,6 @@ function createTile(word, id, lang, originBankId) {
   d.textContent = word;
   d.dataset.lang = lang;
   d.dataset.originBank = originBankId;
-  d.title = 'Drag to a box, or click/tap to return to drag box';
   d.style.backgroundColor = (lang === 'ta') ? '#ffe4b5' : '#d0e8ff';
 
   d.addEventListener('dragstart', e => {
@@ -751,13 +861,7 @@ function createTile(word, id, lang, originBankId) {
     e.dataTransfer.effectAllowed = 'move';
   });
 
-  // Tap/click returns a placed tile directly to its original drag box
-  d.addEventListener('click', () => {
-    if (d.parentElement && d.parentElement.classList.contains('drop')) {
-      returnTileToOrigin(d);
-    }
-  });
-
+  attachPointerDrag(d);
   return d;
 }
 
@@ -768,42 +872,15 @@ function createDrop(expected, idx, lang) {
   dz.dataset.idx = idx;
   dz.dataset.lang = lang;
 
-  dz.addEventListener('dragenter', e => {
-    e.preventDefault();
-  });
-  dz.addEventListener('dragover', e => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-  });
+  dz.addEventListener('dragenter', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+  dz.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; dz.classList.add('drag-over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
   dz.addEventListener('drop', e => {
     e.preventDefault();
+    dz.classList.remove('drag-over');
     const id = e.dataTransfer.getData('text/plain');
     const tile = document.getElementById(id);
-    if (!tile || tile.dataset.lang !== lang) return;
-
-    const prevDrop = tile.parentElement && tile.parentElement.classList.contains('drop')
-      ? tile.parentElement
-      : null;
-
-    const existingTile = dz.querySelector('.tile');
-    if (existingTile && existingTile !== tile) {
-      if (prevDrop) {
-        prevDrop.appendChild(existingTile);
-        prevDrop.classList.add('filled');
-        prevDrop.classList.remove('correct', 'incorrect');
-      } else {
-        returnTileToOrigin(existingTile);
-      }
-    }
-
-    dz.innerHTML = '';
-    dz.appendChild(tile);
-    dz.classList.add('filled');
-    dz.classList.remove('correct', 'incorrect');
-
-    if (prevDrop && prevDrop !== dz && !prevDrop.querySelector('.tile')) {
-      prevDrop.classList.remove('filled', 'correct', 'incorrect');
-    }
+    moveTileToDrop(tile, dz);
   });
 
   return dz;
@@ -826,7 +903,7 @@ function speakTTS(text, lang) {
 ========================= */
 function startPlayMode() {
   if (!ensureActiveSession()) return;
-  lockAllQuestionControls();
+  lockQuestionInputs();
   document.getElementById('playBtn').disabled = true;
 
   const engEl = document.getElementById('englishOutput');
@@ -854,9 +931,9 @@ function startPlayMode() {
   let engSpeaker = document.getElementById('engSpeaker');
   if (!engSpeaker) {
     engSpeaker = document.createElement('button');
+    engSpeaker.className = 'speaker-btn';
     engSpeaker.id = 'engSpeaker';
-    engSpeaker.textContent = '🔊 Kindly hear the Number Name in English, Drag and Drop English Number Names in the box below:';
-    engSpeaker.style.cssText = 'display:block; margin:6px auto;';
+    engSpeaker.textContent = '🔊 English Number Name (Drag & Drop below)';
   }
   engSpeaker.onclick = () => speakTTS(engWords.join(' '), 'en-IN');
   engDrags.parentNode.insertBefore(engSpeaker, engDrags);
@@ -864,9 +941,9 @@ function startPlayMode() {
   let tamSpeaker = document.getElementById('tamSpeaker');
   if (!tamSpeaker) {
     tamSpeaker = document.createElement('button');
+    tamSpeaker.className = 'speaker-btn';
     tamSpeaker.id = 'tamSpeaker';
-    tamSpeaker.textContent = '🔊 தமிழில் எண் பெயரைக் கேட்டு, தமிழ் எண் பெயர் வார்த்தைகளை இழுத்து, கீழுள்ள கட்டத்தில் இடுவீர்: ';
-    tamSpeaker.style.cssText = 'display:block; margin:6px auto;';
+    tamSpeaker.textContent = '🔊 தமிழ் எண் பெயர் (கீழே இழுத்து இடவும்)';
   }
   tamSpeaker.onclick = () => speakTTS(tamWords.join(' '), 'ta-IN');
   tamDrags.parentNode.insertBefore(tamSpeaker, tamDrags);
@@ -875,18 +952,17 @@ function startPlayMode() {
   if (!helperBar) {
     helperBar = document.createElement('div');
     helperBar.id = 'dropHelperBar';
-    helperBar.style.cssText = 'display:flex; justify-content:center; gap:10px; margin:8px auto;';
 
     const returnWrongBtn = document.createElement('button');
     returnWrongBtn.type = 'button';
-    returnWrongBtn.textContent = '↩ Return Wrong Drops';
-    returnWrongBtn.style.cssText = 'padding:6px 12px; font-weight:bold; border:none; border-radius:6px; background:#dc3545; color:#fff; cursor:pointer;';
+    returnWrongBtn.textContent = '↩ Return Wrong';
+    returnWrongBtn.style.background = '#dc3545';
     returnWrongBtn.onclick = returnIncorrectDrops;
 
     const resetAllBtn = document.createElement('button');
     resetAllBtn.type = 'button';
-    resetAllBtn.textContent = '↺ Reset All Drops';
-    resetAllBtn.style.cssText = 'padding:6px 12px; font-weight:bold; border:none; border-radius:6px; background:#475569; color:#fff; cursor:pointer;';
+    resetAllBtn.textContent = '↺ Reset All';
+    resetAllBtn.style.background = '#475569';
     resetAllBtn.onclick = clearAllDropsToOrigin;
 
     helperBar.appendChild(returnWrongBtn);
@@ -932,7 +1008,6 @@ async function submitResult() {
   tamDrops.forEach(mark);
 
   if (correct !== total) {
-    // Automatically return wrong drops to their drag boxes after briefly showing red
     setTrialStatus('Wrong drops returned to drag boxes. Try again for 100%!', false);
     setTimeout(() => {
       document.querySelectorAll('#engDrops .drop.incorrect, #tamDrops .drop.incorrect').forEach(dz => {
@@ -983,8 +1058,7 @@ async function submitResult() {
   }
 }
 
-// Lock all question-editing controls from initial page load
-lockAllQuestionControls();
+lockQuestionInputs();
 </script>
 </body>
 </html>
