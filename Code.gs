@@ -1,15 +1,17 @@
 // ======================================================
-// PART-1: Google Apps Script Backend (Code.gs) — 30-Min / 15 Perfect Trials
-// Version: 2026-12-22 21:18 IST
+// PART-1: Google Apps Script Backend (Code.gs) — 30-Min / 15 Trials + Levelwise Logs
+// Version: 2026-12-23 07:04 IST
 // Target Sheet: 1f6qlGbqOWVrcieRk4bhW7FwRR6uHipWjrAaZ_THFfWo
 // ======================================================
 
 const SPREADSHEET_ID   = '1f6qlGbqOWVrcieRk4bhW7FwRR6uHipWjrAaZ_THFfWo';
 const SHEET_OTP        = 'OTP_Logs';
 const SHEET_SCORES     = 'Game_Scores';
+const SHEET_LEVELS     = 'Level_Scores';
 const OTP_TTL_MS       = 10 * 60 * 1000; // 10 min to enter OTP
 const SESSION_TTL_MS   = 30 * 60 * 1000; // 30 min continuous gameplay window
 const MAX_TRIALS       = 15;             // Max 15 trials (100% score each) per OTP
+const TRIALS_PER_LEVEL = 3;              // Every 3 trials = 1 level (Levels 1-5)
 const MAX_PLAY_SEC     = 30 * 60;        // 1800s cap
 
 function doPost(e) {
@@ -50,6 +52,10 @@ function isValidEmail_(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+function getLevelForTrial_(trialNum) {
+  return Math.ceil(trialNum / TRIALS_PER_LEVEL);
+}
+
 function getTrialBounds_(trialNum) {
   if (trialNum <= 3)  return { minVal: 10,       maxVal: 999,        minDigits: 2, maxDigits: 3  };
   if (trialNum <= 6)  return { minVal: 1000,     maxVal: 99999,      minDigits: 4, maxDigits: 5  };
@@ -64,7 +70,12 @@ const OTP_HEADERS = [
 ];
 
 const TRIAL_HEADERS = [
-  'Timestamp', 'Name', 'Email', 'Trial', 'Number', 'UsedTime', 'SessionStatus'
+  'Timestamp', 'Name', 'Email', 'Level', 'Trial', 'Number', 'UsedTime', 'SessionStatus'
+];
+
+const LEVEL_HEADERS = [
+  'Timestamp', 'Name', 'Email', 'SessionToken', 'Level',
+  'TrialsInLevel', 'ScorePct', 'TotalUsedTime', 'Status'
 ];
 
 function handleSendOtp_(data) {
@@ -81,7 +92,6 @@ function handleSendOtp_(data) {
 
   const sheet = getOrCreateSheet_(SHEET_OTP, OTP_HEADERS);
 
-  // Expire prior PENDING OTPs for this email
   const rows = sheet.getDataRange().getValues();
   for (let i = 1; i < rows.length; i++) {
     if (normalizeEmail_(rows[i][2]) === email && String(rows[i][5]) === 'PENDING') {
@@ -93,13 +103,13 @@ function handleSendOtp_(data) {
   try {
     MailApp.sendEmail({
       to: email,
-      subject: 'Number Names Game — OTP (30-Min / 15 Trials)',
+      subject: 'Number Names Game — OTP (30-Min / 15 Trials / 5 Levels)',
       body: [
         `Hello ${name},`,
         '',
         `Your OTP to start the Number Names Game is: ${otp}`,
-        'Once verified, you can complete 15 trials (100% score each) within 30 minutes.',
-        'Digit Ranges: T1-3 (2-3 digits), T4-6 (4-5 digits), T7-9 (6-7 digits), T10-12 (8-10 digits), T13-15 (3-10 digits).',
+        'Once verified, you can complete 15 trials (5 levels x 3 trials, 100% score each) within 30 minutes.',
+        'Digit Ranges: L1 T1-3 (2-3), L2 T4-6 (4-5), L3 T7-9 (6-7), L4 T10-12 (8-10), L5 T13-15 (3-10).',
         '',
         'Panchayat Union Primary School, Anjalam Melur'
       ].join('\n')
@@ -151,14 +161,15 @@ function handleVerifyOtp_(data) {
 
       return {
         ok: true,
-        message: 'OTP verified! Complete 15 trials within 30 minutes.',
+        message: 'OTP verified! Complete 15 trials (5 levels) within 30 minutes.',
         name: rows[i][1],
         email: rowEmail,
         sessionToken: sessionToken,
         expiresAt: sessionExpiresAt.getTime(),
         remainingMs: SESSION_TTL_MS,
         trialsCompleted: 0,
-        maxTrials: MAX_TRIALS
+        maxTrials: MAX_TRIALS,
+        trialsPerLevel: TRIALS_PER_LEVEL
       };
     }
   }
@@ -207,8 +218,38 @@ function handleCheckSession_(data) {
     expiresAt: expTime.getTime(),
     remainingMs: expTime.getTime() - now.getTime(),
     trialsCompleted: completed,
-    maxTrials: MAX_TRIALS
+    maxTrials: MAX_TRIALS,
+    trialsPerLevel: TRIALS_PER_LEVEL
   };
+}
+
+function upsertLevelSummary_(name, email, token, levelNum, trialsInLevel, totalUsedSec, isComplete) {
+  const levelSheet = getOrCreateSheet_(SHEET_LEVELS, LEVEL_HEADERS);
+  const rows = levelSheet.getDataRange().getValues();
+  const now = new Date();
+  const status = isComplete ? 'COMPLETED' : 'IN_PROGRESS';
+  const totalTimeStr = formatSecToHms_(totalUsedSec);
+
+  for (let i = rows.length - 1; i >= 1; i--) {
+    if (
+      normalizeEmail_(rows[i][2]) === email &&
+      String(rows[i][3]).trim() === token &&
+      Number(rows[i][4]) === levelNum
+    ) {
+      const r = i + 1;
+      levelSheet.getRange(r, 1).setValue(now);
+      levelSheet.getRange(r, 6).setValue(`${trialsInLevel}/${TRIALS_PER_LEVEL}`);
+      levelSheet.getRange(r, 7).setValue(100);
+      levelSheet.getRange(r, 8).setValue(totalTimeStr);
+      levelSheet.getRange(r, 9).setValue(status);
+      return;
+    }
+  }
+
+  levelSheet.appendRow([
+    now, name, email, token, levelNum,
+    `${trialsInLevel}/${TRIALS_PER_LEVEL}`, 100, totalTimeStr, status
+  ]);
 }
 
 function handleSaveTrial_(data) {
@@ -251,9 +292,10 @@ function handleSaveTrial_(data) {
   }
 
   const nextTrial = completed + 1;
-  const bounds = getTrialBounds_(nextTrial);
-  const numStr = String(data.number || '0').replace(/\D/g, '') || '0';
-  const numVal = Number(numStr);
+  const levelNum  = getLevelForTrial_(nextTrial);
+  const bounds    = getTrialBounds_(nextTrial);
+  const numStr    = String(data.number || '0').replace(/\D/g, '') || '0';
+  const numVal    = Number(numStr);
 
   if (isNaN(numVal) || numVal < bounds.minVal || numVal > bounds.maxVal) {
     return {
@@ -262,19 +304,45 @@ function handleSaveTrial_(data) {
     };
   }
 
-  const usedSec = parseHmsToSec_(data.usedTime);
-  const cappedUsedTime = usedSec > MAX_PLAY_SEC ? formatSecToHms_(MAX_PLAY_SEC) : (data.usedTime || '00h:00m:00s');
+  const usedSec = Math.min(MAX_PLAY_SEC, parseHmsToSec_(data.usedTime));
+  const cappedUsedTime = formatSecToHms_(usedSec);
+  const playerName = data.name || found.row[1] || '';
 
   const scoreSheet = getOrCreateSheet_(SHEET_SCORES, TRIAL_HEADERS);
   scoreSheet.appendRow([
     new Date(),
-    data.name || found.row[1] || '',
+    playerName,
     email,
+    `Level ${levelNum}`,
     `Trial ${nextTrial}`,
     numStr,
     cappedUsedTime,
     sessionStatus
   ]);
+
+  // Compute levelwise totals from Game_Scores for this session & level
+  const scoreRows = scoreSheet.getDataRange().getValues();
+  let trialsInLevel = 0;
+  let levelUsedSec = 0;
+  const startTrialOfLevel = (levelNum - 1) * TRIALS_PER_LEVEL + 1;
+  const endTrialOfLevel   = levelNum * TRIALS_PER_LEVEL;
+
+  // Match recent rows for this email in current level window
+  for (let i = scoreRows.length - 1; i >= 1; i--) {
+    if (normalizeEmail_(scoreRows[i][2]) !== email) continue;
+    const tMatch = String(scoreRows[i][4]).match(/(\d+)/);
+    const tNum = tMatch ? Number(tMatch[1]) : 0;
+    if (tNum >= startTrialOfLevel && tNum <= endTrialOfLevel && tNum <= nextTrial) {
+      // Stop if we hit a previous completed session's Trial 1 of this same level
+      if (trialsInLevel > 0 && tNum === endTrialOfLevel) break;
+      trialsInLevel++;
+      levelUsedSec += parseHmsToSec_(scoreRows[i][6]);
+      if (tNum === startTrialOfLevel) break;
+    }
+  }
+
+  const levelComplete = (nextTrial % TRIALS_PER_LEVEL === 0);
+  upsertLevelSummary_(playerName, email, token, levelNum, trialsInLevel, levelUsedSec, levelComplete);
 
   otpSheet.getRange(found.rowIndex, 10).setValue(nextTrial);
   if (nextTrial >= MAX_TRIALS) {
@@ -283,12 +351,16 @@ function handleSaveTrial_(data) {
 
   return {
     ok: true,
+    level: levelNum,
+    levelComplete: levelComplete,
     trialsCompleted: nextTrial,
     maxTrials: MAX_TRIALS,
     sessionComplete: nextTrial >= MAX_TRIALS,
     message: nextTrial >= MAX_TRIALS
-      ? 'Trial 15 completed with 100%! All 15 trials are done.'
-      : `Trial ${nextTrial} saved (${cappedUsedTime})! Proceeding to Trial ${nextTrial + 1}.`
+      ? 'Level 5 / Trial 15 completed with 100%! All 15 trials are done.'
+      : levelComplete
+        ? `Level ${levelNum} completed! Moving to Level ${levelNum + 1}, Trial ${nextTrial + 1}.`
+        : `Level ${levelNum} — Trial ${nextTrial} saved (${cappedUsedTime}).`
   };
 }
 
