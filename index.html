@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- ======================================================
      PART-2 of 2: Number Names Game Frontend (index.html)
-     Version: 2026-12-23 21:25 IST
+     Version: 2026-12-23 21:57 IST
      ====================================================== -->
 <html lang="en">
 <head>
@@ -24,6 +24,7 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
   width: 100%; max-width: 390px; box-shadow: 0 12px 32px rgba(0,0,0,0.35);
   text-align: center;
 }
+.report-card { max-width: 560px; max-height: 88vh; overflow-y: auto; }
 .auth-card h2 { margin: 0 0 6px; color: #007bff; font-size: 20px; }
 .auth-card p  { margin: 0 0 12px; color: #444; font-size: 13px; }
 .auth-card input {
@@ -47,6 +48,21 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
   font-size: 1.15vw; background: #1e40af; padding: 3px 10px;
   border-radius: 999px; white-space: nowrap;
 }
+
+/* Final Report Box */
+#finalReportBox {
+  text-align: left; margin: 10px 0 12px; border: 1px solid #cbd5e1;
+  border-radius: 8px; padding: 10px 12px; background: #f8fafc; font-size: 13px;
+}
+.report-summary {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px; margin-bottom: 10px; font-weight: bold; color: #0f172a;
+}
+.report-table-wrap { max-height: 220px; overflow-y: auto; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; }
+.report-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.report-table th, .report-table td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: center; width: auto; }
+.report-table th { background: #e2e8f0; color: #0f172a; font-size: 12px; }
+.report-table tbody td { height: auto; font-size: 12px; font-weight: normal; }
 
 /* Header */
 .header-bar {
@@ -86,10 +102,12 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
 .digit-boxes{ display:flex; gap:4px; justify-content:center; flex-wrap:nowrap; }
 .digit-container{ display:flex; flex-direction:column; align-items:center; width:6vw; min-width:30px; }
 .pv-abbr{
-  font-size:1vw; font-weight:bold; color:#0f172a; background:#e2e8f0;
+  font-size:0.92vw; font-weight:bold; color:#0f172a; background:#e2e8f0;
   border:1px solid #94a3b8; border-radius:4px; width:100%; text-align:center;
   padding:1px 0; margin-bottom:2px; line-height:1.15;
 }
+.pv-abbr span{ display:block; }
+.pv-ta{ font-size:0.86vw; color:#1e3a8a; font-family:'Latha','Noto Sans Tamil',sans-serif; }
 .digit-container input{
   width:100%; height:4vw; min-height:34px; max-height:48px;
   font-size:2vw; text-align:center; margin:0; background:#f8fafc;
@@ -166,7 +184,8 @@ tbody td{ height:2.1vw; font-size:1.8vw; font-weight:bold; }
   .timer-badge, #userBadge{ font-size:10px; min-width:auto; padding:3px 7px; }
   .action-buttons button{ font-size:12px; padding:5px 9px; }
   #trialStatusMsg{ font-size:11px; }
-  .pv-abbr{ font-size:9px; }
+  .pv-abbr{ font-size:8.5px; }
+  .pv-ta{ font-size:8px; }
   .digit-container{ width:8.8vw; min-width:26px; }
   .digit-container input{ height:34px; font-size:15px; }
   .tile, .drop{ font-size:12px; min-height:28px; padding:3px 7px; }
@@ -194,11 +213,12 @@ tbody td{ height:2.1vw; font-size:1.8vw; font-weight:bold; }
   </div>
 </div>
 
-<!-- Session Lock / Completed Overlay -->
+<!-- Session Lock / Final Report Overlay -->
 <div id="sessionLockOverlay">
-  <div class="auth-card">
+  <div class="auth-card report-card">
     <h2 id="lockTitle">Session Ended</h2>
     <p id="lockMessage">Your maximum 30-minute continuous gameplay window is over.</p>
+    <div id="finalReportBox"></div>
     <button class="verify-btn" onclick="requestNewOtpSession()">Request New OTP</button>
   </div>
 </div>
@@ -207,7 +227,7 @@ tbody td{ height:2.1vw; font-size:1.8vw; font-weight:bold; }
 <div class="header-bar">
   <h1>Number Names Game</h1>
   <div class="scroll-text"><span>Welcome To Panchayat Union Primary School, Anjalam Melur-621 208, Tamil Nadu, India.</span></div>
-  <span class="timer-badge" id="sessionTimer" title="Time Left">30m:00s</span>
+  <span class="timer-badge" id="sessionTimer" title="Time Left">Time Left: 30m:00s</span>
   <div id="userBadge">Guest</div>
 </div>
 
@@ -220,7 +240,7 @@ tbody td{ height:2.1vw; font-size:1.8vw; font-weight:bold; }
   <div id="trialStatusMsg"></div>
 </div>
 
-<!-- Place-value abbreviations + locked digit boxes -->
+<!-- Place-value abbreviations (English + Tamil) + locked digit boxes -->
 <div class="digit-box-wrapper">
   <div class="digit-boxes" id="digitBoxes"></div>
 </div>
@@ -230,7 +250,8 @@ tbody td{ height:2.1vw; font-size:1.8vw; font-weight:bold; }
 <table>
 <thead>
 <tr>
-<th>HC</th><th>TC</th><th>C</th><th>TL</th><th>L</th><th>TTh</th><th>Th</th><th>H</th><th>T</th><th>O</th>
+<th>HC<br/>நூ.கோ</th><th>TC<br/>ப.கோ</th><th>C<br/>கோ</th><th>TL<br/>ப.இ</th><th>L<br/>இ</th>
+<th>TTh<br/>ப.ஆ</th><th>Th<br/>ஆ</th><th>H<br/>நூ</th><th>T<br/>ப</th><th>O<br/>ஒ</th>
 </tr>
 </thead>
 <tbody><tr id="expandedRow"></tr></tbody>
@@ -256,10 +277,24 @@ const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxRQiy8nFbyrYDW
 const SESSION_DURATION_MS = 30 * 60 * 1000;
 const MAX_TRIALS = 15;
 const TRIALS_PER_LEVEL = 3;
-const PLACE_VALUE_ABBRS = ['HC', 'TC', 'C', 'TL', 'L', 'TTh', 'Th', 'H', 'T', 'O'];
+const TOTAL_LEVELS = MAX_TRIALS / TRIALS_PER_LEVEL;
+const PLACE_VALUE_HEADERS = [
+  { en: 'HC',  ta: 'நூ.கோ' },
+  { en: 'TC',  ta: 'ப.கோ' },
+  { en: 'C',   ta: 'கோ' },
+  { en: 'TL',  ta: 'ப.இ' },
+  { en: 'L',   ta: 'இ' },
+  { en: 'TTh', ta: 'ப.ஆ' },
+  { en: 'Th',  ta: 'ஆ' },
+  { en: 'H',   ta: 'நூ' },
+  { en: 'T',   ta: 'ப' },
+  { en: 'O',   ta: 'ஒ' }
+];
 
 let currentUser = { name: '', email: '', sessionToken: '', expiresAt: 0, trialsCompleted: 0 };
 let sessionCountdownInterval = null;
+let sessionStartedAt = 0;
+let trialLogs = [];
 let trialSubmitted = false;
 
 function getCurrentTrialNumber() {
@@ -268,6 +303,11 @@ function getCurrentTrialNumber() {
 
 function getLevelForTrial(trialNum) {
   return Math.ceil(trialNum / TRIALS_PER_LEVEL);
+}
+
+function getFinishedLevelsCount() {
+  const completed = Math.max(0, Math.min(MAX_TRIALS, Number(currentUser.trialsCompleted || 0)));
+  return Math.floor(completed / TRIALS_PER_LEVEL);
 }
 
 function getTrialRangeConfig(trialNum) {
@@ -368,14 +408,62 @@ function formatTime(seconds) {
   return `${h}h:${m}m:${s}s`;
 }
 
+function saveSessionLogs() {
+  if (!currentUser.sessionToken) return;
+  sessionStorage.setItem('nng_logs_' + currentUser.sessionToken, JSON.stringify({
+    sessionStartedAt,
+    trialLogs
+  }));
+}
+
+function loadSessionLogs(token) {
+  if (!token) return;
+  try {
+    const raw = sessionStorage.getItem('nng_logs_' + token);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.trialLogs)) trialLogs = parsed.trialLogs;
+    if (parsed && Number(parsed.sessionStartedAt)) sessionStartedAt = Number(parsed.sessionStartedAt);
+  } catch (e) {}
+}
+
+function renderFinalReport() {
+  const finishedLevels = getFinishedLevelsCount();
+  const completedTrials = Math.max(0, Math.min(MAX_TRIALS, Number(currentUser.trialsCompleted || 0)));
+  const totalUsedSec = sessionStartedAt
+    ? Math.min(SESSION_DURATION_MS / 1000, Math.max(0, Math.floor((Date.now() - sessionStartedAt) / 1000)))
+    : trialLogs.reduce((acc, row) => acc + Number(row.usedSec || 0), 0);
+
+  const rowsHtml = trialLogs.length
+    ? trialLogs.map(r => `<tr><td>Level ${r.level}</td><td>Trial ${r.trial}</td><td>${r.number}</td><td>${r.usedTime}</td></tr>`).join('')
+    : '<tr><td colspan="4">No completed trials recorded in this session.</td></tr>';
+
+  document.getElementById('finalReportBox').innerHTML = `
+    <div class="report-summary">
+      <div>Player: ${currentUser.name || 'Guest'}</div>
+      <div>Finished Levels: ${finishedLevels} / ${TOTAL_LEVELS}</div>
+      <div>Completed Trials: ${completedTrials} / ${MAX_TRIALS}</div>
+      <div>Total Used Time: ${formatTime(totalUsedSec)}</div>
+    </div>
+    <div class="report-table-wrap">
+      <table class="report-table">
+        <thead><tr><th>Level</th><th>Trial</th><th>Number</th><th>Used Time</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+  `;
+}
+
 function lockGameSession(msg, title = '30-Minute Session Ended') {
   stopPlayTimer();
   document.getElementById('playBtn').disabled = true;
+  document.getElementById('submitBtn').disabled = true;
   if (sessionCountdownInterval) {
     clearInterval(sessionCountdownInterval);
     sessionCountdownInterval = null;
   }
   if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  renderFinalReport();
   sessionStorage.removeItem('nng_session');
   document.getElementById('sessionTimer').textContent = 'Time Left: 00m:00s';
   document.getElementById('lockTitle').textContent = title;
@@ -385,9 +473,12 @@ function lockGameSession(msg, title = '30-Minute Session Ended') {
 
 function requestNewOtpSession() {
   document.getElementById('sessionLockOverlay').style.display = 'none';
+  document.getElementById('submitBtn').disabled = false;
   document.getElementById('authOtp').value = '';
   document.getElementById('otpSection').style.display = 'none';
   document.getElementById('authOverlay').style.display = 'flex';
+  trialLogs = [];
+  sessionStartedAt = 0;
   setTrialStatus('');
   setAuthMsg('Request a fresh OTP for a new 30-minute session (5 levels / 15 trials).', true);
 }
@@ -465,8 +556,13 @@ async function verifyOtp() {
         expiresAt,
         trialsCompleted: Number(data.trialsCompleted || 0)
       };
+      sessionStartedAt = Date.now();
+      trialLogs = [];
+      saveSessionLogs();
+      loadSessionLogs(currentUser.sessionToken);
       sessionStorage.setItem('nng_session', JSON.stringify(currentUser));
       document.getElementById('userBadge').textContent = currentUser.name;
+      document.getElementById('submitBtn').disabled = false;
       document.getElementById('authOverlay').style.display = 'none';
       loadNextTrialNumber();
       startSessionCountdown(expiresAt);
@@ -510,7 +606,7 @@ function enableFullScreen() {
 }
 
 /* =========================
-  Build place-value abbreviated headers + locked digit boxes
+  Build place-value abbreviated headers (EN + TA) + locked digit boxes
 ========================= */
 const digitBoxes = document.getElementById('digitBoxes');
 for (let i = 0; i < 10; i++) {
@@ -519,7 +615,7 @@ for (let i = 0; i < 10; i++) {
 
   const abbr = document.createElement('div');
   abbr.className = 'pv-abbr';
-  abbr.textContent = PLACE_VALUE_ABBRS[i];
+  abbr.innerHTML = `<span>${PLACE_VALUE_HEADERS[i].en}</span><span class="pv-ta">${PLACE_VALUE_HEADERS[i].ta}</span>`;
 
   const input = document.createElement('input');
   input.type = 'text';
@@ -1020,6 +1116,8 @@ async function submitResult() {
   }
 
   const number = Array.from(document.querySelectorAll('.digit')).map(d => d.value || '0').join('').replace(/^0+/, '') || '0';
+  const usedSec = playTime;
+  const usedTimeStr = formatTime(usedSec);
 
   stopPlayTimer();
   trialSubmitted = true;
@@ -1033,11 +1131,21 @@ async function submitResult() {
         sessionToken: currentUser.sessionToken,
         number,
         isPerfect: true,
-        usedTime: formatTime(playTime)
+        usedTime: usedTimeStr
       });
 
       if (res && res.ok) {
-        currentUser.trialsCompleted = Number(res.trialsCompleted || (currentUser.trialsCompleted + 1));
+        const trialNum = Number(res.trialsCompleted || (currentUser.trialsCompleted + 1));
+        trialLogs.push({
+          level: getLevelForTrial(trialNum),
+          trial: trialNum,
+          number,
+          usedSec,
+          usedTime: usedTimeStr
+        });
+        saveSessionLogs();
+
+        currentUser.trialsCompleted = trialNum;
         sessionStorage.setItem('nng_session', JSON.stringify(currentUser));
 
         if (res.sessionComplete || currentUser.trialsCompleted >= MAX_TRIALS) {
