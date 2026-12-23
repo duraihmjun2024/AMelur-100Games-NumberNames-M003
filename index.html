@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- ======================================================
-     PART-2: Number Names Game Frontend (index.html)
-     Version: 2026-12-22 21:18 IST
+     PART-1 of 3: Number Names Game Frontend (index.html)
+     Version: 2026-12-23 06:50 IST
      ====================================================== -->
 <html lang="en">
 <head>
@@ -83,6 +83,7 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
 /* Instructions and draggable styling */
 .drag-line, .drop-line{
   display:flex; gap:8px; flex-wrap:wrap; justify-content:center;
+  min-height: 46px;
 }
 .tile{
   border:2px solid #007bff; background:#e3f2fd;
@@ -230,7 +231,14 @@ tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
   <div class="drop-line" id="tamDrops"></div>
 </div>
 
-<script>
+
+
+
+     <script>
+/* ======================================================
+   PART-2 of 3: Number Names Game Frontend (index.html)
+   Version: 2026-12-23 06:50 IST
+   ====================================================== */
 /* =========================
    GAS Backend Config & 30-Min / 15-Trial Session
 ========================= */
@@ -728,8 +736,15 @@ function convertSectionToTamil(value, label, hasNext) {
 }
 function toTitleCase(s) { return s.replace(/\b\w/g, m => m.toUpperCase()).replace(/\bAnd\b/gi, "and"); }
 
+
+
+
+/* ======================================================
+   PART-3 of 3: Number Names Game Frontend (index.html)
+   Version: 2026-12-23 06:54 IST
+   ====================================================== */
 /* =========================
-  Drag & Drop helpers
+  Drag & Drop helpers (with return-to-origin support)
 ========================= */
 function shuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -738,43 +753,138 @@ function shuffle(arr) {
   }
   return arr;
 }
-function createTile(word, id, lang) {
+
+function getOriginBank(tile) {
+  const bankId = tile && tile.dataset ? tile.dataset.originBank : '';
+  return bankId ? document.getElementById(bankId) : null;
+}
+
+function returnTileToOrigin(tile) {
+  if (!tile) return;
+  const prevDrop = tile.parentElement && tile.parentElement.classList.contains('drop')
+    ? tile.parentElement
+    : null;
+  const originBank = getOriginBank(tile);
+  if (originBank && tile.parentElement !== originBank) {
+    originBank.appendChild(tile);
+  }
+  if (prevDrop) {
+    prevDrop.classList.remove('filled', 'correct', 'incorrect');
+  }
+}
+
+function returnIncorrectDrops() {
+  const wrongDrops = document.querySelectorAll('#engDrops .drop.incorrect, #tamDrops .drop.incorrect');
+  wrongDrops.forEach(dz => {
+    const tile = dz.querySelector('.tile');
+    if (tile) returnTileToOrigin(tile);
+    dz.classList.remove('filled', 'correct', 'incorrect');
+  });
+  setTrialStatus('Wrong tiles returned to their banks. Drag them to the right boxes.', true);
+}
+
+function clearAllDropsToOrigin() {
+  const drops = document.querySelectorAll('#engDrops .drop, #tamDrops .drop');
+  drops.forEach(dz => {
+    const tile = dz.querySelector('.tile');
+    if (tile) returnTileToOrigin(tile);
+    dz.classList.remove('filled', 'correct', 'incorrect');
+  });
+  setTrialStatus('All tiles returned to their banks.', true);
+}
+
+function wireBankReturnZone(bankEl) {
+  bankEl.addEventListener('dragover', e => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  });
+  bankEl.addEventListener('drop', e => {
+    e.preventDefault();
+    const id = e.dataTransfer.getData('text/plain');
+    const tile = document.getElementById(id);
+    if (!tile) return;
+    if (tile.dataset.lang !== bankEl.dataset.lang) return;
+    returnTileToOrigin(tile);
+  });
+}
+
+function createTile(word, id, lang, originBankId) {
   const d = document.createElement('div');
   d.className = 'tile';
   d.draggable = true;
   d.id = id;
   d.textContent = word;
-  d.style.backgroundColor = (lang === "ta") ? "#ffe4b5" : "#d0e8ff";
+  d.dataset.lang = lang;
+  d.dataset.originBank = originBankId;
+  d.title = 'Drag to a box, or click to return to bank';
+  d.style.backgroundColor = (lang === 'ta') ? '#ffe4b5' : '#d0e8ff';
+
   d.addEventListener('dragstart', e => {
     e.dataTransfer.setData('text/plain', d.id);
     e.dataTransfer.effectAllowed = 'move';
   });
+
+  // Clicking a placed tile returns it to its original bank so students can fix mistakes on touch/smartboards
+  d.addEventListener('click', () => {
+    if (d.parentElement && d.parentElement.classList.contains('drop')) {
+      returnTileToOrigin(d);
+    }
+  });
+
   return d;
 }
+
 function createDrop(expected, idx, lang) {
   const dz = document.createElement('div');
   dz.className = 'drop';
   dz.dataset.expected = expected;
   dz.dataset.idx = idx;
   dz.dataset.lang = lang;
-  dz.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
+
+  dz.addEventListener('dragover', e => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  });
+
   dz.addEventListener('drop', e => {
     e.preventDefault();
     const id = e.dataTransfer.getData('text/plain');
     const tile = document.getElementById(id);
-    if (!tile) return;
-    if (tile.parentElement) tile.parentElement.classList.remove('filled');
+    if (!tile || tile.dataset.lang !== lang) return;
+
+    const prevDrop = tile.parentElement && tile.parentElement.classList.contains('drop')
+      ? tile.parentElement
+      : null;
+
+    const existingTile = dz.querySelector('.tile');
+    if (existingTile && existingTile !== tile) {
+      if (prevDrop) {
+        prevDrop.appendChild(existingTile);
+        prevDrop.classList.add('filled');
+        prevDrop.classList.remove('correct', 'incorrect');
+      } else {
+        returnTileToOrigin(existingTile);
+      }
+    }
+
     dz.innerHTML = '';
     dz.appendChild(tile);
     dz.classList.add('filled');
     dz.classList.remove('correct', 'incorrect');
+
+    if (prevDrop && prevDrop !== dz && !prevDrop.querySelector('.tile')) {
+      prevDrop.classList.remove('filled', 'correct', 'incorrect');
+    }
   });
+
   return dz;
 }
+
 function textToWords(selector) {
   const el = document.querySelector(selector);
-  return (el ? el.textContent.trim() : "").split(/\s+/).filter(Boolean);
+  return (el ? el.textContent.trim() : '').split(/\s+/).filter(Boolean);
 }
+
 function speakTTS(text, lang) {
   if (!text) return;
   const u = new SpeechSynthesisUtterance(text);
@@ -815,6 +925,10 @@ function startPlayMode() {
   const tamDrops = document.getElementById('tamDrops'); tamDrops.innerHTML = '';
   const engDrags = document.getElementById('engDrags'); engDrags.innerHTML = '';
   const tamDrags = document.getElementById('tamDrags'); tamDrags.innerHTML = '';
+  engDrags.dataset.lang = 'en';
+  tamDrags.dataset.lang = 'ta';
+  wireBankReturnZone(engDrags);
+  wireBankReturnZone(tamDrags);
 
   let engSpeaker = document.getElementById('engSpeaker');
   if (!engSpeaker) {
@@ -823,7 +937,7 @@ function startPlayMode() {
     engSpeaker.textContent = '🔊 Kindly hear the Number Name in English, Drag and Drop English Number Names in the box below:';
     engSpeaker.style.cssText = 'display:block; margin:6px auto;';
   }
-  engSpeaker.onclick = () => speakTTS(engWords.join(' '), "en-IN");
+  engSpeaker.onclick = () => speakTTS(engWords.join(' '), 'en-IN');
   engDrags.parentNode.insertBefore(engSpeaker, engDrags);
 
   let tamSpeaker = document.getElementById('tamSpeaker');
@@ -833,16 +947,42 @@ function startPlayMode() {
     tamSpeaker.textContent = '🔊 தமிழில் எண் பெயரைக் கேட்டு, தமிழ் எண் பெயர் வார்த்தைகளை இழுத்து, கீழுள்ள கட்டத்தில் இடுவீர்: ';
     tamSpeaker.style.cssText = 'display:block; margin:6px auto;';
   }
-  tamSpeaker.onclick = () => speakTTS(tamWords.join(' '), "ta-IN");
+  tamSpeaker.onclick = () => speakTTS(tamWords.join(' '), 'ta-IN');
   tamDrags.parentNode.insertBefore(tamSpeaker, tamDrags);
+
+  let helperBar = document.getElementById('dropHelperBar');
+  if (!helperBar) {
+    helperBar = document.createElement('div');
+    helperBar.id = 'dropHelperBar';
+    helperBar.style.cssText = 'display:flex; justify-content:center; gap:10px; margin:8px auto;';
+
+    const returnWrongBtn = document.createElement('button');
+    returnWrongBtn.type = 'button';
+    returnWrongBtn.textContent = '↩ Return Wrong Drops';
+    returnWrongBtn.style.cssText = 'padding:6px 12px; font-weight:bold; border:none; border-radius:6px; background:#dc3545; color:#fff; cursor:pointer;';
+    returnWrongBtn.onclick = returnIncorrectDrops;
+
+    const resetAllBtn = document.createElement('button');
+    resetAllBtn.type = 'button';
+    resetAllBtn.textContent = '↺ Reset All Drops';
+    resetAllBtn.style.cssText = 'padding:6px 12px; font-weight:bold; border:none; border-radius:6px; background:#475569; color:#fff; cursor:pointer;';
+    resetAllBtn.onclick = clearAllDropsToOrigin;
+
+    helperBar.appendChild(returnWrongBtn);
+    helperBar.appendChild(resetAllBtn);
+  }
+  const dragDropArea = document.getElementById('dragDropArea');
+  if (dragDropArea && helperBar.parentNode !== dragDropArea) {
+    dragDropArea.appendChild(helperBar);
+  }
 
   engWords.forEach((w, i) => engDrops.appendChild(createDrop(w, i, 'en')));
   tamWords.forEach((w, i) => tamDrops.appendChild(createDrop(w, i, 'ta')));
 
   shuffle(engWords.map((w, i) => ({ w, i }))).forEach((o, idx) =>
-    engDrags.appendChild(createTile(o.w, `eng_${idx}_${o.i}`, 'en')));
+    engDrags.appendChild(createTile(o.w, `eng_${idx}_${o.i}`, 'en', 'engDrags')));
   shuffle(tamWords.map((w, i) => ({ w, i }))).forEach((o, idx) =>
-    tamDrags.appendChild(createTile(o.w, `tam_${idx}_${o.i}`, 'ta')));
+    tamDrags.appendChild(createTile(o.w, `tam_${idx}_${o.i}`, 'ta', 'tamDrags')));
 }
 
 /* =========================
@@ -871,7 +1011,7 @@ async function submitResult() {
   tamDrops.forEach(mark);
 
   if (correct !== total) {
-    setTrialStatus('Fix the red boxes to achieve 100% and submit again.', false);
+    setTrialStatus('Fix the red boxes (click a tile or use Return Wrong Drops) to achieve 100%.', false);
     return;
   }
 
@@ -925,3 +1065,5 @@ applyTrialDigitConstraints();
 </script>
 </body>
 </html>
+
+          
