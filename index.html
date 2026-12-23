@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- ======================================================
-     PART-1 of 3: Number Names Game Frontend (index.html)
-     Version: 2026-12-23 06:50 IST
+     PART-2 of 2: Number Names Game Frontend (index.html)
+     Version: 2026-12-23 07:06 IST
      ====================================================== -->
 <html lang="en">
 <head>
@@ -102,23 +102,20 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
 .drop.correct{ background:#d4edda !important; border-color:#28a745 !important; }
 .drop.incorrect{ background:#f8d7da !important; border-color:#dc3545 !important; }
 
-/* Digit boxes */
+/* Digit boxes (locked read-only question display) */
 .digit-box-wrapper{ display:flex; justify-content:center; align-items:center; gap:0.8vw; margin-top:0.8vw; }
 .digit-boxes{ display:flex; gap:0.4vw; justify-content:center; }
 .digit-container{ display:flex; flex-direction:column; align-items:center; width:6vw; }
-.digit-container input{ width:6vw; height:6vw; font-size:2.5vw; text-align:center; margin:0.1vw 0; }
-.digit-container input:disabled{ background:#f1f5f9; color:#94a3b8; cursor:not-allowed; }
-.digit-container button{ width:100%; padding:0.3vw; font-size:1.2vw; cursor:pointer; }
-.digit-container button:disabled{ opacity:0.4; cursor:not-allowed; }
+.digit-container input{ width:6vw; height:6vw; font-size:2.5vw; text-align:center; margin:0.1vw 0; background:#f8fafc; color:#0f172a; font-weight:bold; border:2px solid #cbd5e1; border-radius:6px; }
+.digit-container input:disabled{ background:#f1f5f9; color:#334155; cursor:not-allowed; opacity:1; }
+.digit-container button{ width:100%; padding:0.3vw; font-size:1.2vw; cursor:not-allowed; opacity:0.35; }
 
-/* Increment buttons */
+/* Increment buttons (locked) */
 .increment-container{ display:flex; flex-direction:column; }
 .increment-container button{
   width:3.8vw; height:3.8vw; font-size:1.8vw; font-weight:bold;
-  background:#28a745; color:#fff; border:none; border-radius:8px; cursor:pointer; margin-bottom:0.3vw;
+  background:#94a3b8; color:#fff; border:none; border-radius:8px; cursor:not-allowed; margin-bottom:0.3vw; opacity:0.45;
 }
-.increment-container button:active{ background:#218838; }
-.increment-container button:disabled{ background:#94a3b8; opacity:0.5; cursor:not-allowed; }
 
 /* Expand table */
 .expand-container{ display:none; margin-top:8px; overflow-x:auto; }
@@ -148,7 +145,7 @@ tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
 <div id="authOverlay">
   <div class="auth-card">
     <h2>Number Names Game</h2>
-    <p>Login with your Name &amp; Gmail (15 trials at 100% within 30 min)</p>
+    <p>Login with your Name &amp; Gmail (5 Levels &times; 3 Trials = 15 at 100% within 30 min)</p>
     <input type="text" id="authName" placeholder="Enter your Name" autocomplete="name"/>
     <input type="email" id="authEmail" placeholder="Gmail address (e.g. student@gmail.com)" autocomplete="email"/>
     <button id="sendOtpBtn" onclick="sendOtp()">Send OTP via Gmail</button>
@@ -181,7 +178,7 @@ tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
 <!-- Controls -->
 <div class="top-controls">
   <div class="mode-buttons">
-    <button id="inputBtn" onclick="setMode('manual')">Input</button>
+    <button id="inputBtn" disabled title="Locked: Students cannot change the question number">Input</button>
     <button id="randomBtn" disabled title="Disabled for the entire game">Random</button>
   </div>
   <div class="action-buttons">
@@ -192,12 +189,12 @@ tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
   <div id="trialStatusMsg"></div>
 </div>
 
-<!-- Number boxes + arrows -->
+<!-- Number boxes + locked arrows -->
 <div class="digit-box-wrapper">
   <div class="digit-boxes" id="digitBoxes"></div>
   <div class="increment-container">
-    <button id="incrementBtn">▲</button>
-    <button id="decrementBtn">▼</button>
+    <button id="incrementBtn" disabled title="Locked">▲</button>
+    <button id="decrementBtn" disabled title="Locked">▼</button>
   </div>
 </div>
 
@@ -231,20 +228,14 @@ tbody td{ height:3vw; font-size:2.8vw; font-weight:bold; }
   <div class="drop-line" id="tamDrops"></div>
 </div>
 
-
-
-
-     <script>
-/* ======================================================
-   PART-2 of 3: Number Names Game Frontend (index.html)
-   Version: 2026-12-23 06:50 IST
-   ====================================================== */
+<script>
 /* =========================
-   GAS Backend Config & 30-Min / 15-Trial Session
+   GAS Backend Config & 30-Min / 15-Trial / 5-Level Session
 ========================= */
 const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwNDdR0x3UK-SPyIikpa4OZ9-hYdJu5mQIhwaM78lPl6_YxsDnkU-csBG9dXDOPKnW1Cg/exec';
 const SESSION_DURATION_MS = 30 * 60 * 1000;
 const MAX_TRIALS = 15;
+const TRIALS_PER_LEVEL = 3;
 
 let currentUser = { name: '', email: '', sessionToken: '', expiresAt: 0, trialsCompleted: 0 };
 let sessionCountdownInterval = null;
@@ -252,6 +243,10 @@ let trialSubmitted = false;
 
 function getCurrentTrialNumber() {
   return Math.min(MAX_TRIALS, (currentUser.trialsCompleted || 0) + 1);
+}
+
+function getLevelForTrial(trialNum) {
+  return Math.ceil(trialNum / TRIALS_PER_LEVEL);
 }
 
 function getTrialRangeConfig(trialNum) {
@@ -291,29 +286,25 @@ function displayNumberInBoxes(numStr) {
   });
 }
 
-function applyTrialDigitConstraints() {
-  const trialNum = getCurrentTrialNumber();
-  const cfg = getTrialRangeConfig(trialNum);
-  const startIdx = 10 - cfg.maxDigits;
-
-  const containers = document.querySelectorAll('#digitBoxes .digit-container');
-  containers.forEach((container, idx) => {
-    const allowed = idx >= startIdx;
-    const input = container.querySelector('input');
-    const btns = container.querySelectorAll('button');
-    input.disabled = !allowed;
-    if (!allowed) input.value = '';
-    btns.forEach(b => { b.disabled = !allowed; });
-  });
-
-  // Always keep Random and Practise disabled until end of game
+function lockAllQuestionControls() {
+  document.getElementById('inputBtn').disabled = true;
   document.getElementById('randomBtn').disabled = true;
   document.getElementById('practiseBtn').disabled = true;
+  document.getElementById('incrementBtn').disabled = true;
+  document.getElementById('decrementBtn').disabled = true;
+
+  document.querySelectorAll('#digitBoxes .digit-container').forEach(container => {
+    const input = container.querySelector('input');
+    const btns = container.querySelectorAll('button');
+    input.disabled = true;
+    input.readOnly = true;
+    btns.forEach(b => { b.disabled = true; });
+  });
 }
 
 function loadNextTrialNumber() {
   clearPlayOutputs();
-  applyTrialDigitConstraints();
+  lockAllQuestionControls();
   const trialNum = getCurrentTrialNumber();
   const randNum = generateRandomNumberForTrial(trialNum);
   displayNumberInBoxes(randNum);
@@ -323,8 +314,9 @@ function loadNextTrialNumber() {
 
 function updateTrialHeaderStatus(extraNote = '') {
   const trialNum = getCurrentTrialNumber();
+  const levelNum = getLevelForTrial(trialNum);
   const cfg = getTrialRangeConfig(trialNum);
-  const base = `Trial ${trialNum} of ${MAX_TRIALS} (${cfg.label})`;
+  const base = `Level ${levelNum} | Trial ${trialNum}/${MAX_TRIALS} (${cfg.label})`;
   setTrialStatus(extraNote ? `${base} — ${extraNote}` : base, true);
 }
 
@@ -383,7 +375,7 @@ function requestNewOtpSession() {
   document.getElementById('otpSection').style.display = 'none';
   document.getElementById('authOverlay').style.display = 'flex';
   setTrialStatus('');
-  setAuthMsg('Request a fresh OTP for a new 30-minute session (15 trials).', true);
+  setAuthMsg('Request a fresh OTP for a new 30-minute session (5 levels / 15 trials).', true);
 }
 
 function startSessionCountdown(expiresAt) {
@@ -405,7 +397,7 @@ function ensureActiveSession() {
     return false;
   }
   if (currentUser.trialsCompleted >= MAX_TRIALS) {
-    lockGameSession('You have completed all 15 trials with 100% score!', 'All 15 Trials Completed');
+    lockGameSession('You have completed all 5 levels (15 trials) with 100% score!', 'All 5 Levels Completed');
     return false;
   }
   return true;
@@ -504,7 +496,7 @@ function enableFullScreen() {
 }
 
 /* =========================
-  Build digit boxes (+ arrows)
+  Build locked digit boxes (read-only display only)
 ========================= */
 const digitBoxes = document.getElementById('digitBoxes');
 for (let i = 0; i < 10; i++) {
@@ -513,86 +505,24 @@ for (let i = 0; i < 10; i++) {
 
   const upBtn = document.createElement('button');
   upBtn.textContent = '▲';
-  upBtn.onclick = () => changeDigit(i, 1);
+  upBtn.disabled = true;
 
   const input = document.createElement('input');
   input.type = 'text';
   input.maxLength = 1;
   input.className = 'digit';
-  input.addEventListener('input', () => {
-    input.value = input.value.replace(/\D/g, '').slice(0, 1);
-  });
+  input.disabled = true;
+  input.readOnly = true;
 
   const downBtn = document.createElement('button');
   downBtn.textContent = '▼';
-  downBtn.onclick = () => changeDigit(i, -1);
+  downBtn.disabled = true;
 
   container.appendChild(upBtn);
   container.appendChild(input);
   container.appendChild(downBtn);
   digitBoxes.appendChild(container);
 }
-
-/* =========================
-  Mode handling (Random disabled globally)
-========================= */
-let currentMode = 'manual';
-
-function setMode(mode) {
-  if (mode === 'random') return; // Disabled for entire game
-  currentMode = 'manual';
-  applyTrialDigitConstraints();
-  clearPlayOutputs();
-  document.querySelectorAll('.digit').forEach(el => { el.value = ''; });
-  trialSubmitted = false;
-  updateTrialHeaderStatus('Enter number');
-}
-
-function changeDigit(index, delta) {
-  const input = document.querySelectorAll('.digit')[index];
-  if (!input || input.disabled) return;
-  let val = input.value === '' ? 0 : parseInt(input.value, 10);
-  val += delta;
-  if (val > 9) val = 0;
-  if (val < 0) val = 9;
-  input.value = val;
-}
-
-const incrementBtn = document.getElementById('incrementBtn');
-const decrementBtn = document.getElementById('decrementBtn');
-let incrementInterval = null;
-
-function getCurrentNumber() { return document.querySelectorAll('.digit'); }
-function setNumber(numStr) {
-  const cfg = getTrialRangeConfig(getCurrentTrialNumber());
-  const clamped = Math.max(cfg.minVal, Math.min(cfg.maxVal, parseInt(numStr || '0', 10) || cfg.minVal));
-  let s = String(clamped);
-  while (s.length < 10) s = '0' + s;
-  const digits = getCurrentNumber();
-  for (let i = 0; i < 10; i++) {
-    digits[i].value = digits[i].disabled ? '' : s[i];
-  }
-}
-function adjustNumber(step) {
-  const cfg = getTrialRangeConfig(getCurrentTrialNumber());
-  const numStr = Array.from(getCurrentNumber()).map(d => d.value === '' ? '0' : d.value).join('');
-  let num = parseInt(numStr, 10) || cfg.minVal;
-  num += step;
-  if (num < cfg.minVal) num = cfg.minVal;
-  if (num > cfg.maxVal) num = cfg.maxVal;
-  setNumber(String(num));
-}
-function startIncrement(step) { incrementInterval = setInterval(() => adjustNumber(step), 100); }
-function stopIncrement() { clearInterval(incrementInterval); incrementInterval = null; }
-
-['mousedown', 'touchstart'].forEach(evt => {
-  incrementBtn.addEventListener(evt, () => startIncrement(1));
-  decrementBtn.addEventListener(evt, () => startIncrement(-1));
-});
-['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(evt => {
-  incrementBtn.addEventListener(evt, stopIncrement);
-  decrementBtn.addEventListener(evt, stopIncrement);
-});
 
 /* =========================
   Expand & Speak (TTS)
@@ -736,13 +666,6 @@ function convertSectionToTamil(value, label, hasNext) {
 }
 function toTitleCase(s) { return s.replace(/\b\w/g, m => m.toUpperCase()).replace(/\bAnd\b/gi, "and"); }
 
-
-
-
-/* ======================================================
-   PART-3 of 3: Number Names Game Frontend (index.html)
-   Version: 2026-12-23 06:54 IST
-   ====================================================== */
 /* =========================
   Drag & Drop helpers (with return-to-origin support)
 ========================= */
@@ -780,7 +703,7 @@ function returnIncorrectDrops() {
     if (tile) returnTileToOrigin(tile);
     dz.classList.remove('filled', 'correct', 'incorrect');
   });
-  setTrialStatus('Wrong tiles returned to their banks. Drag them to the right boxes.', true);
+  setTrialStatus('Wrong tiles returned to drag boxes. Try again for 100%!', true);
 }
 
 function clearAllDropsToOrigin() {
@@ -790,10 +713,13 @@ function clearAllDropsToOrigin() {
     if (tile) returnTileToOrigin(tile);
     dz.classList.remove('filled', 'correct', 'incorrect');
   });
-  setTrialStatus('All tiles returned to their banks.', true);
+  setTrialStatus('All tiles returned to drag boxes.', true);
 }
 
 function wireBankReturnZone(bankEl) {
+  bankEl.addEventListener('dragenter', e => {
+    e.preventDefault();
+  });
   bankEl.addEventListener('dragover', e => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
@@ -802,8 +728,7 @@ function wireBankReturnZone(bankEl) {
     e.preventDefault();
     const id = e.dataTransfer.getData('text/plain');
     const tile = document.getElementById(id);
-    if (!tile) return;
-    if (tile.dataset.lang !== bankEl.dataset.lang) return;
+    if (!tile || tile.dataset.lang !== bankEl.dataset.lang) return;
     returnTileToOrigin(tile);
   });
 }
@@ -816,7 +741,7 @@ function createTile(word, id, lang, originBankId) {
   d.textContent = word;
   d.dataset.lang = lang;
   d.dataset.originBank = originBankId;
-  d.title = 'Drag to a box, or click to return to bank';
+  d.title = 'Drag to a box, or click/tap to return to drag box';
   d.style.backgroundColor = (lang === 'ta') ? '#ffe4b5' : '#d0e8ff';
 
   d.addEventListener('dragstart', e => {
@@ -824,7 +749,7 @@ function createTile(word, id, lang, originBankId) {
     e.dataTransfer.effectAllowed = 'move';
   });
 
-  // Clicking a placed tile returns it to its original bank so students can fix mistakes on touch/smartboards
+  // Tap/click returns a placed tile directly to its original drag box
   d.addEventListener('click', () => {
     if (d.parentElement && d.parentElement.classList.contains('drop')) {
       returnTileToOrigin(d);
@@ -841,11 +766,13 @@ function createDrop(expected, idx, lang) {
   dz.dataset.idx = idx;
   dz.dataset.lang = lang;
 
+  dz.addEventListener('dragenter', e => {
+    e.preventDefault();
+  });
   dz.addEventListener('dragover', e => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
   });
-
   dz.addEventListener('drop', e => {
     e.preventDefault();
     const id = e.dataTransfer.getData('text/plain');
@@ -897,16 +824,7 @@ function speakTTS(text, lang) {
 ========================= */
 function startPlayMode() {
   if (!ensureActiveSession()) return;
-  applyTrialDigitConstraints();
-
-  const trialNum = getCurrentTrialNumber();
-  const cfg = getTrialRangeConfig(trialNum);
-  const rawNum = Array.from(document.querySelectorAll('.digit')).map(d => d.value || '0').join('').replace(/^0+/, '') || '0';
-  const numVal = Number(rawNum);
-  if (numVal < cfg.minVal || numVal > cfg.maxVal) {
-    setTrialStatus(`Please enter a ${cfg.label} number (${cfg.minVal} - ${cfg.maxVal}).`, false);
-    return;
-  }
+  lockAllQuestionControls();
 
   const engEl = document.getElementById('englishOutput');
   const tamEl = document.getElementById('tamilOutput');
@@ -986,7 +904,7 @@ function startPlayMode() {
 }
 
 /* =========================
-  Submit: Require 100% Score & Save Used Time to GAS
+  Submit: Require 100% Score & Save Used Time + Level to GAS
 ========================= */
 async function submitResult() {
   if (!ensureActiveSession()) return;
@@ -1011,17 +929,19 @@ async function submitResult() {
   tamDrops.forEach(mark);
 
   if (correct !== total) {
-    setTrialStatus('Fix the red boxes (click a tile or use Return Wrong Drops) to achieve 100%.', false);
+    // Automatically return wrong drops to their drag boxes after briefly showing red
+    setTrialStatus('Wrong drops returned to drag boxes. Try again for 100%!', false);
+    setTimeout(() => {
+      document.querySelectorAll('#engDrops .drop.incorrect, #tamDrops .drop.incorrect').forEach(dz => {
+        const tile = dz.querySelector('.tile');
+        if (tile) returnTileToOrigin(tile);
+        dz.classList.remove('filled', 'correct', 'incorrect');
+      });
+    }, 600);
     return;
   }
 
-  const cfg = getTrialRangeConfig(getCurrentTrialNumber());
   const number = Array.from(document.querySelectorAll('.digit')).map(d => d.value || '0').join('').replace(/^0+/, '') || '0';
-  const numVal = Number(number);
-  if (numVal < cfg.minVal || numVal > cfg.maxVal) {
-    setTrialStatus(`Number must be ${cfg.label} (${cfg.minVal} - ${cfg.maxVal}) for this trial.`, false);
-    return;
-  }
 
   stopPlayTimer();
   trialSubmitted = true;
@@ -1043,7 +963,7 @@ async function submitResult() {
         sessionStorage.setItem('nng_session', JSON.stringify(currentUser));
 
         if (res.sessionComplete || currentUser.trialsCompleted >= MAX_TRIALS) {
-          lockGameSession('All 15 trials completed with 100% score!', 'All 15 Trials Completed');
+          lockGameSession('All 5 levels (15 trials) completed with 100% score!', 'All 5 Levels Completed');
         } else {
           loadNextTrialNumber();
         }
@@ -1060,10 +980,8 @@ async function submitResult() {
   }
 }
 
-// Keep Random and Practise disabled from initial page load
-applyTrialDigitConstraints();
+// Lock all question-editing controls from initial page load
+lockAllQuestionControls();
 </script>
 </body>
 </html>
-
-          
