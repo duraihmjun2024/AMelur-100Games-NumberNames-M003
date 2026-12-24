@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- ======================================================
      PART-2 of 2: Number Names Game Frontend (index.html)
-     Version: 2026-12-23 23:15 IST
+     Version: 2026-12-24 07:48 IST
      ====================================================== -->
 <html lang="en">
 <head>
@@ -12,11 +12,44 @@
 :root { --column-width: calc((100vw / 3.3) * 0.95); }
 body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; color:#000000; }
 
+/* Blinking Number System Indicator */
+@keyframes blinkSystem {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.25; transform: scale(0.97); }
+}
+.system-blink-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 1.15vw;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  animation: blinkSystem 1s infinite;
+  border: 2px solid currentColor;
+}
+.system-indian {
+  background: #fef9c3;
+  color: #854d0e;
+}
+.system-international {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+.report-system-blink {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-weight: 700;
+  animation: blinkSystem 1s infinite;
+}
+
 /* OTP Login & Session Lock Overlays */
 #authOverlay, #sessionLockOverlay {
   position: fixed; inset: 0; background: rgba(0, 20, 50, 0.88);
   display: flex; align-items: center; justify-content: center;
-  z-index: 9999; padding: 12px;
+  z-index: 9999; padding: 10px;
 }
 #sessionLockOverlay { display: none; z-index: 10000; }
 .auth-card {
@@ -24,7 +57,21 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
   width: 100%; max-width: 390px; box-shadow: 0 12px 32px rgba(0,0,0,0.35);
   text-align: center;
 }
-.report-card { max-width: 620px; max-height: 88vh; overflow-y: auto; }
+/* Autofit screen without scrollbars in final report */
+.report-card {
+  width: 96vw;
+  max-width: 1280px;
+  height: 94vh;
+  max-height: 94vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 20px;
+  box-sizing: border-box;
+}
+.report-card h2 { margin: 0 0 2px; font-size: clamp(18px, 2vw, 26px); }
+.report-card > p { margin: 0 0 6px; font-size: clamp(12px, 1.25vw, 15px); }
 .auth-card h2 { margin: 0 0 6px; color: #007bff; font-size: 20px; }
 .auth-card p  { margin: 0 0 12px; color: #444; font-size: 13px; }
 .auth-card input {
@@ -38,6 +85,7 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
   font-size: 15px; font-weight: bold; color: #fff; cursor: pointer;
   background: #198754; margin-top: 4px;
 }
+.report-card button.verify-btn { padding: 8px 14px; font-size: clamp(13px, 1.3vw, 16px); margin-top: 6px; }
 .auth-card button.verify-btn { background: #007bff; }
 .auth-card button:disabled { opacity: 0.6; cursor: not-allowed; }
 #authMsg {
@@ -49,20 +97,61 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
   border-radius: 999px; white-space: nowrap;
 }
 
-/* Final Report Box */
+/* Final Report Box — autofit, zero scrollbars */
 #finalReportBox {
-  text-align: left; margin: 10px 0 12px; border: 1px solid #cbd5e1;
-  border-radius: 8px; padding: 10px 12px; background: #f8fafc; font-size: 13px;
+  flex: 1;
+  min-height: 0;
+  text-align: left;
+  margin: 6px 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
 }
 .report-summary {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 12px; margin-bottom: 10px; font-weight: bold; color: #0f172a;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 12px;
+  font-weight: bold;
+  color: #0f172a;
+  font-size: clamp(12px, 1.2vw, 15px);
 }
-.report-table-wrap { max-height: 220px; overflow-y: auto; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; }
-.report-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.report-table th, .report-table td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: center; width: auto; }
-.report-table th { background: #e2e8f0; color: #0f172a; font-size: 12px; }
-.report-table tbody td { height: auto; font-size: 12px; font-weight: normal; }
+.report-grid-2col {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 12px;
+  overflow: hidden;
+}
+.report-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.report-panel-title {
+  font-size: clamp(11px, 1.1vw, 14px);
+  font-weight: 700;
+  color: #1e3a8a;
+  margin-bottom: 4px;
+}
+.report-table-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+}
+.report-table { width: 100%; height: 100%; border-collapse: collapse; font-size: clamp(10px, 1vw, 13px); }
+.report-table th, .report-table td { border: 1px solid #cbd5e1; padding: 2px 5px; text-align: center; width: auto; line-height: 1.15; }
+.report-table th { background: #e2e8f0; color: #0f172a; font-weight: 700; }
+.report-table tbody td { height: auto; font-weight: normal; }
 
 /* Header */
 .header-bar {
@@ -89,6 +178,9 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
 .action-buttons button{
   padding:5px 12px; font-size:1.3vw; font-weight:bold;
   cursor:pointer; background:#007bff; color:#fff; border:none; border-radius:7px;
+}
+.action-buttons button#skipLevelBtn{
+  background:#d97706;
 }
 .action-buttons button:disabled{
   background:#94a3b8; cursor:not-allowed; opacity:0.65;
@@ -181,7 +273,7 @@ tbody td{ height:2.1vw; font-size:1.8vw; font-weight:bold; }
 @media (max-width: 768px){
   .header-bar, .header-bar h1{ font-size:13px; }
   .scroll-text{ font-size:11px; }
-  .timer-badge, #userBadge{ font-size:10px; min-width:auto; padding:3px 7px; }
+  .timer-badge, #userBadge, .system-blink-badge{ font-size:10px; min-width:auto; padding:3px 7px; }
   .action-buttons button{ font-size:12px; padding:5px 9px; }
   #trialStatusMsg{ font-size:11px; }
   .pv-abbr{ font-size:8px; }
@@ -191,6 +283,8 @@ tbody td{ height:2.1vw; font-size:1.8vw; font-weight:bold; }
   .tile, .drop{ font-size:12px; min-height:28px; padding:3px 7px; }
   .drop{ min-width:52px; }
   .speaker-btn, #dropHelperBar button{ font-size:11px; }
+  .report-summary{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-grid-2col{ grid-template-columns: 1fr; }
 }
 </style>
 </head>
@@ -200,7 +294,7 @@ tbody td{ height:2.1vw; font-size:1.8vw; font-weight:bold; }
 <div id="authOverlay">
   <div class="auth-card">
     <h2>Number Names Game</h2>
-    <p>Login with your Name &amp; Gmail (Levels 1–4 Indian, Level 5 International; 15 Trials at 100% within 30 min)</p>
+    <p>Login with your Name &amp; Gmail (Max 3 OTPs/day; Levels 1–4 Indian, Level 5 International; 15 Trials at 100% within 30 min)</p>
     <input type="text" id="authName" placeholder="Enter your Name" autocomplete="name"/>
     <input type="email" id="authEmail" placeholder="Gmail address (e.g. student@gmail.com)" autocomplete="email"/>
     <button id="sendOtpBtn" onclick="sendOtp()">Send OTP via Gmail</button>
@@ -236,7 +330,9 @@ tbody td{ height:2.1vw; font-size:1.8vw; font-weight:bold; }
   <div class="action-buttons">
     <button id="playBtn" onclick="enableFullScreen(); startPlayMode();">Play</button>
     <button id="submitBtn" onclick="submitResult()">Submit</button>
+    <button id="skipLevelBtn" onclick="adminSkipLevel()">Skip Level</button>
   </div>
+  <span id="systemBlinkBadge" class="system-blink-badge system-indian">● INDIAN SYSTEM</span>
   <div id="trialStatusMsg"></div>
 </div>
 
@@ -268,7 +364,8 @@ tbody td{ height:2.1vw; font-size:1.8vw; font-weight:bold; }
 /* =========================
    GAS Backend Config & 30-Min / 15-Trial / 5-Level Session
 ========================= */
-const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxRQiy8nFbyrYDW3_oycLr2NUO4b5CRRQPOgw80sG6eMCgj1NRfDqxko_FBqa4jiDIcrw/exec';
+const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxD6Lhy10wettTQ9qyyCuUp74R4iK-ax5RG67C18U13HypCL0jiNTL5PJl5ab5m80ixlw/exec';
+const ADMIN_SKIP_PASSWORD = 'AMelur@123';
 const SESSION_DURATION_MS = 30 * 60 * 1000;
 const MAX_TRIALS = 15;
 const TRIALS_PER_LEVEL = 3;
@@ -307,6 +404,7 @@ let sessionCountdownInterval = null;
 let sessionStartedAt = 0;
 let trialLogs = [];
 let trialSubmitted = false;
+let overallLevelAverages = {};
 
 function getCurrentTrialNumber() {
   return Math.min(MAX_TRIALS, (currentUser.trialsCompleted || 0) + 1);
@@ -322,6 +420,14 @@ function isInternationalLevel(trialNum) {
 
 function getSystemNameForTrial(trialNum) {
   return isInternationalLevel(trialNum) ? 'International' : 'Indian';
+}
+
+function updateSystemBlinkBadge(trialNum) {
+  const badge = document.getElementById('systemBlinkBadge');
+  if (!badge) return;
+  const intl = isInternationalLevel(trialNum);
+  badge.className = 'system-blink-badge ' + (intl ? 'system-international' : 'system-indian');
+  badge.textContent = intl ? '● INTERNATIONAL SYSTEM' : '● INDIAN SYSTEM';
 }
 
 function getFinishedLevelsCount() {
@@ -373,6 +479,7 @@ function buildDigitBoxesForTrial(trialNum) {
 
   const expandHeaderRow = document.getElementById('expandHeaderRow');
   expandHeaderRow.innerHTML = headers.map(h => `<th>${h.en}<br/>${h.ta}</th>`).join('');
+  updateSystemBlinkBadge(trialNum);
 }
 
 function clearPlayOutputs() {
@@ -407,6 +514,7 @@ function lockQuestionInputs() {
 function loadNextTrialNumber() {
   clearPlayOutputs();
   document.getElementById('playBtn').disabled = false;
+  document.getElementById('skipLevelBtn').disabled = false;
   const trialNum = getCurrentTrialNumber();
   buildDigitBoxesForTrial(trialNum);
   lockQuestionInputs();
@@ -421,8 +529,36 @@ function updateTrialHeaderStatus(extraNote = '') {
   const levelNum = getLevelForTrial(trialNum);
   const sysName = getSystemNameForTrial(trialNum);
   const cfg = getTrialRangeConfig(trialNum);
+  updateSystemBlinkBadge(trialNum);
   const base = `Level ${levelNum} (${sysName}) | Trial ${trialNum}/${MAX_TRIALS} (${cfg.label})`;
   setTrialStatus(extraNote ? `${base} — ${extraNote}` : base, true);
+}
+
+/* =========================
+   Admin Skip Level
+========================= */
+function adminSkipLevel() {
+  if (!ensureActiveSession()) return;
+  const pwd = prompt('Enter Admin Password to skip this level:');
+  if (pwd === null) return;
+  if (pwd !== ADMIN_SKIP_PASSWORD) {
+    setTrialStatus('Incorrect Admin Password. Level not skipped.', false);
+    return;
+  }
+
+  stopPlayTimer();
+  const currentLevel = getLevelForTrial(getCurrentTrialNumber());
+  const nextTrialsCompleted = currentLevel * TRIALS_PER_LEVEL;
+
+  currentUser.trialsCompleted = Math.min(MAX_TRIALS, nextTrialsCompleted);
+  sessionStorage.setItem('nng_session', JSON.stringify(currentUser));
+
+  if (currentUser.trialsCompleted >= MAX_TRIALS) {
+    lockGameSession(`Level ${currentLevel} skipped by Admin. Session completed.`, 'All 5 Levels Completed');
+  } else {
+    loadNextTrialNumber();
+    setTrialStatus(`Admin skipped Level ${currentLevel}. Now at Level ${currentLevel + 1}.`, true);
+  }
 }
 
 function setAuthMsg(text, isOk = false) {
@@ -486,8 +622,33 @@ function renderFinalReport() {
     ? Math.min(SESSION_DURATION_MS / 1000, Math.max(0, Math.floor((Date.now() - sessionStartedAt) / 1000)))
     : trialLogs.reduce((acc, row) => acc + Number(row.usedSec || 0), 0);
 
+  const avgRowsHtml = [1, 2, 3, 4, 5].map(lvl => {
+    const sys = lvl === 5 ? 'International' : 'Indian';
+    const sysClass = lvl === 5 ? 'system-international' : 'system-indian';
+    const info = overallLevelAverages && overallLevelAverages[lvl] ? overallLevelAverages[lvl] : null;
+    const avgTime = info ? info.avgTime : '00h:00m:00s';
+    const usersCount = info ? info.usersCount : 0;
+    const trialCount = info ? info.trialCount : 0;
+    return `<tr>
+      <td>Level ${lvl}</td>
+      <td><span class="report-system-blink ${sysClass}">${sys}</span></td>
+      <td>${usersCount}</td>
+      <td>${trialCount}</td>
+      <td><strong>${avgTime}</strong></td>
+    </tr>`;
+  }).join('');
+
   const rowsHtml = trialLogs.length
-    ? trialLogs.map(r => `<tr><td>Level ${r.level}</td><td>${r.system}</td><td>Trial ${r.trial}</td><td>${r.number}</td><td>${r.usedTime}</td></tr>`).join('')
+    ? trialLogs.map(r => {
+        const sysClass = r.level === 5 ? 'system-international' : 'system-indian';
+        return `<tr>
+          <td>Level ${r.level}</td>
+          <td><span class="report-system-blink ${sysClass}">${r.system}</span></td>
+          <td>Trial ${r.trial}</td>
+          <td>${r.number}</td>
+          <td>${r.usedTime}</td>
+        </tr>`;
+      }).join('')
     : '<tr><td colspan="5">No completed trials recorded in this session.</td></tr>';
 
   document.getElementById('finalReportBox').innerHTML = `
@@ -497,19 +658,46 @@ function renderFinalReport() {
       <div>Completed Trials: ${completedTrials} / ${MAX_TRIALS}</div>
       <div>Total Used Time: ${formatTime(totalUsedSec)}</div>
     </div>
-    <div class="report-table-wrap">
-      <table class="report-table">
-        <thead><tr><th>Level</th><th>System</th><th>Trial</th><th>Number</th><th>Used Time</th></tr></thead>
-        <tbody>${rowsHtml}</tbody>
-      </table>
+    <div class="report-grid-2col">
+      <div class="report-panel">
+        <div class="report-panel-title">Your Session Trials</div>
+        <div class="report-table-wrap">
+          <table class="report-table">
+            <thead><tr><th>Level</th><th>System</th><th>Trial</th><th>Number</th><th>Used Time</th></tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="report-panel">
+        <div class="report-panel-title">Overall Average Time (All Users per Level)</div>
+        <div class="report-table-wrap">
+          <table class="report-table">
+            <thead><tr><th>Level</th><th>System</th><th>Users</th><th>Trials</th><th>Overall Avg</th></tr></thead>
+            <tbody>${avgRowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
     </div>
   `;
+}
+
+async function fetchAndRefreshLevelAverages() {
+  try {
+    const res = await callGas({ action: 'get_level_averages' });
+    if (res && res.ok && res.levelAverages) {
+      overallLevelAverages = res.levelAverages;
+      if (document.getElementById('sessionLockOverlay').style.display === 'flex') {
+        renderFinalReport();
+      }
+    }
+  } catch (e) {}
 }
 
 function lockGameSession(msg, title = '30-Minute Session Ended') {
   stopPlayTimer();
   document.getElementById('playBtn').disabled = true;
   document.getElementById('submitBtn').disabled = true;
+  document.getElementById('skipLevelBtn').disabled = true;
   if (sessionCountdownInterval) {
     clearInterval(sessionCountdownInterval);
     sessionCountdownInterval = null;
@@ -521,18 +709,20 @@ function lockGameSession(msg, title = '30-Minute Session Ended') {
   document.getElementById('lockTitle').textContent = title;
   if (msg) document.getElementById('lockMessage').textContent = msg;
   document.getElementById('sessionLockOverlay').style.display = 'flex';
+  fetchAndRefreshLevelAverages();
 }
 
 function requestNewOtpSession() {
   document.getElementById('sessionLockOverlay').style.display = 'none';
   document.getElementById('submitBtn').disabled = false;
+  document.getElementById('skipLevelBtn').disabled = false;
   document.getElementById('authOtp').value = '';
   document.getElementById('otpSection').style.display = 'none';
   document.getElementById('authOverlay').style.display = 'flex';
   trialLogs = [];
   sessionStartedAt = 0;
   setTrialStatus('');
-  setAuthMsg('Request a fresh OTP for a new 30-minute session (5 levels / 15 trials).', true);
+  setAuthMsg('Request a fresh OTP (max 3/day) for a new 30-minute session.', true);
 }
 
 function startSessionCountdown(expiresAt) {
@@ -608,6 +798,7 @@ async function verifyOtp() {
         expiresAt,
         trialsCompleted: Number(data.trialsCompleted || 0)
       };
+      if (data.levelAverages) overallLevelAverages = data.levelAverages;
       sessionStartedAt = Date.now();
       trialLogs = [];
       saveSessionLogs();
@@ -615,6 +806,7 @@ async function verifyOtp() {
       sessionStorage.setItem('nng_session', JSON.stringify(currentUser));
       document.getElementById('userBadge').textContent = currentUser.name;
       document.getElementById('submitBtn').disabled = false;
+      document.getElementById('skipLevelBtn').disabled = false;
       document.getElementById('authOverlay').style.display = 'none';
       loadNextTrialNumber();
       startSessionCountdown(expiresAt);
@@ -826,7 +1018,7 @@ function convertSectionToTamil(value, label, hasNext) {
 function toTitleCase(s) { return s.replace(/\b\w/g, m => m.toUpperCase()).replace(/\bAnd\b/gi, "and"); }
 
 /* =========================
-  Drag & Drop helpers (Desktop + Tablet + Smartboard + Mobile Pointer Support)
+  Drag & Drop helpers
 ========================= */
 let pointerDragState = null;
 
@@ -948,8 +1140,8 @@ function attachPointerDrag(tile) {
 
 document.addEventListener('pointermove', e => {
   if (!pointerDragState) return;
-  const { tile, ghost, startX, startY } = pointerDragState;
-  if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) {
+  const { tile, ghost } = pointerDragState;
+  if (Math.hypot(e.clientX - pointerDragState.startX, e.clientY - pointerDragState.startY) > 6) {
     pointerDragState.moved = true;
   }
   ghost.style.left = `${e.clientX}px`;
@@ -1055,6 +1247,7 @@ function startPlayMode() {
   if (!ensureActiveSession()) return;
   const trialNum = getCurrentTrialNumber();
   const sysName = getSystemNameForTrial(trialNum);
+  updateSystemBlinkBadge(trialNum);
   lockQuestionInputs();
   document.getElementById('playBtn').disabled = true;
 
@@ -1191,6 +1384,7 @@ async function submitResult() {
       });
 
       if (res && res.ok) {
+        if (res.levelAverages) overallLevelAverages = res.levelAverages;
         const trialNum = Number(res.trialsCompleted || (currentUser.trialsCompleted + 1));
         trialLogs.push({
           level: getLevelForTrial(trialNum),
@@ -1211,6 +1405,7 @@ async function submitResult() {
           loadNextTrialNumber();
         }
       } else if (res && res.expired) {
+        if (res.levelAverages) overallLevelAverages = res.levelAverages;
         lockGameSession(res.message);
       } else {
         trialSubmitted = false;
