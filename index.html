@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- ======================================================
      PART-2 of 2: Number Names Game Frontend (index.html)
-     Version: 2026-12-24 08:04 IST
+     Version: 2026-12-24 08:28 IST
      ====================================================== -->
 <html lang="en">
 <head>
@@ -45,14 +45,15 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
   animation: blinkSystem 1s infinite;
 }
 
-/* OTP Login, Admin Level Picker & Session Lock Overlays */
-#authOverlay, #sessionLockOverlay, #adminLevelOverlay {
+/* OTP Login, Admin Password, Admin Level Picker & Session Lock Overlays */
+#authOverlay, #sessionLockOverlay, #adminLevelOverlay, #adminAuthOverlay {
   position: fixed; inset: 0; background: rgba(0, 20, 50, 0.88);
   display: flex; align-items: center; justify-content: center;
   z-index: 9999; padding: 10px;
 }
 #sessionLockOverlay { display: none; z-index: 10000; }
-#adminLevelOverlay { display: none; z-index: 10001; }
+#adminAuthOverlay { display: none; z-index: 10001; }
+#adminLevelOverlay { display: none; z-index: 10002; }
 .auth-card {
   background: #ffffff; border-radius: 12px; padding: 18px 22px;
   width: 100%; max-width: 390px; box-shadow: 0 12px 32px rgba(0,0,0,0.35);
@@ -80,6 +81,13 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
 }
 .admin-cancel-btn {
   background: #64748b !important;
+}
+#adminPwdMsg {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: bold;
+  min-height: 18px;
+  color: #dc3545;
 }
 /* Autofit screen without scrollbars in final report */
 .report-card {
@@ -392,6 +400,18 @@ tbody td{ height:2.1vw; font-size:1.8vw; font-weight:bold; }
   </div>
 </div>
 
+<!-- Hidden-Mode Admin Password Overlay -->
+<div id="adminAuthOverlay">
+  <div class="auth-card">
+    <h2>Admin Verification</h2>
+    <p>Enter Admin Password (hidden mode) to skip levels:</p>
+    <input type="password" id="adminPwdInput" placeholder="Admin Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')verifyAdminPassword();"/>
+    <button class="verify-btn" onclick="verifyAdminPassword()">Unlock Level Selector</button>
+    <button class="admin-cancel-btn" onclick="closeAdminAuthModal()">Cancel</button>
+    <div id="adminPwdMsg"></div>
+  </div>
+</div>
+
 <!-- Admin Level Selector Overlay -->
 <div id="adminLevelOverlay">
   <div class="auth-card">
@@ -472,7 +492,7 @@ tbody td{ height:2.1vw; font-size:1.8vw; font-weight:bold; }
 /* =========================
    GAS Backend Config & 30-Min / 15-Trial / 5-Level Session
 ========================= */
-const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxD6Lhy10wettTQ9qyyCuUp74R4iK-ax5RG67C18U13HypCL0jiNTL5PJl5ab5m80ixlw/exec';
+const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyC-nnMIgpGdKpwKP3FYAnjJ8cLIk4rCLDtRIFe2HG2MR2QSmWWaRPbp10uBZpv1NAE/exec';
 const ADMIN_SKIP_PASSWORD = 'AMelur@123';
 const SESSION_DURATION_MS = 30 * 60 * 1000;
 const MAX_TRIALS = 15;
@@ -513,6 +533,7 @@ let sessionStartedAt = 0;
 let trialLogs = [];
 let trialSubmitted = false;
 let commasVerifiedForTrial = false;
+let levelTrialsDone = 0;
 let overallLevelAverages = {};
 
 function getCurrentTrialNumber() {
@@ -540,8 +561,15 @@ function updateSystemBlinkBadge(trialNum) {
 }
 
 function getFinishedLevelsCount() {
-  const completed = Math.max(0, Math.min(MAX_TRIALS, Number(currentUser.trialsCompleted || 0)));
+  const completed = Math.max(0, Math.min(MAX_TRIALS, trialLogs.length));
   return Math.floor(completed / TRIALS_PER_LEVEL);
+}
+
+function syncSubmitGateForLevel() {
+  const submitBtn = document.getElementById('submitBtn');
+  if (!submitBtn) return;
+  const canSubmit = levelTrialsDone >= TRIALS_PER_LEVEL;
+  submitBtn.disabled = !canSubmit;
 }
 
 function getTrialRangeConfig(trialNum) {
@@ -630,8 +658,6 @@ function getExpectedCommaGaps(digits, trialNum) {
   const firstNonEmpty = digits.findIndex(d => d !== '');
   if (firstNonEmpty === -1) return new Set();
 
-  // Indian gaps after indices: C(2), L(4), Th(6)
-  // International gaps after indices: B(2), M(5), Th(8)
   const candidateGaps = intl ? [2, 5, 8] : [2, 4, 6];
   return new Set(candidateGaps.filter(g => g >= firstNonEmpty));
 }
@@ -724,13 +750,14 @@ function loadNextTrialNumber() {
   clearPlayOutputs();
   document.getElementById('playBtn').disabled = false;
   document.getElementById('skipLevelBtn').disabled = false;
+  syncSubmitGateForLevel();
   const trialNum = getCurrentTrialNumber();
   buildDigitBoxesForTrial(trialNum);
   lockQuestionInputs();
   const randNum = generateRandomNumberForTrial(trialNum);
   displayNumberInBoxes(randNum);
   trialSubmitted = false;
-  updateTrialHeaderStatus('Click Play');
+  updateTrialHeaderStatus(`Level Trials: ${levelTrialsDone}/${TRIALS_PER_LEVEL} — Click Play`);
 }
 
 function updateTrialHeaderStatus(extraNote = '') {
@@ -744,16 +771,29 @@ function updateTrialHeaderStatus(extraNote = '') {
 }
 
 /* =========================
-   Admin Skip Level + Level Selector
+   Hidden-Mode Admin Password + Level Selector
 ========================= */
 function adminSkipLevel() {
   if (!ensureActiveSession()) return;
-  const pwd = prompt('Enter Admin Password to skip levels:');
-  if (pwd === null) return;
+  document.getElementById('adminPwdInput').value = '';
+  document.getElementById('adminPwdMsg').textContent = '';
+  document.getElementById('adminAuthOverlay').style.display = 'flex';
+  setTimeout(() => document.getElementById('adminPwdInput').focus(), 50);
+}
+
+function closeAdminAuthModal() {
+  document.getElementById('adminAuthOverlay').style.display = 'none';
+  document.getElementById('adminPwdInput').value = '';
+  document.getElementById('adminPwdMsg').textContent = '';
+}
+
+function verifyAdminPassword() {
+  const pwd = document.getElementById('adminPwdInput').value;
   if (pwd !== ADMIN_SKIP_PASSWORD) {
-    setTrialStatus('Incorrect Admin Password. Level not skipped.', false);
+    document.getElementById('adminPwdMsg').textContent = 'Incorrect Admin Password.';
     return;
   }
+  closeAdminAuthModal();
   document.getElementById('adminLevelOverlay').style.display = 'flex';
 }
 
@@ -767,7 +807,7 @@ function applyAdminJumpLevel(targetLevel) {
 
   const lvl = Number(targetLevel);
   if (lvl >= 6) {
-    currentUser.trialsCompleted = MAX_TRIALS;
+    currentUser.trialsCompleted = trialLogs.length;
     sessionStorage.setItem('nng_session', JSON.stringify(currentUser));
     lockGameSession('Session ended by Admin.', 'Session Ended by Admin');
     return;
@@ -775,9 +815,10 @@ function applyAdminJumpLevel(targetLevel) {
 
   const clampedLevel = Math.max(1, Math.min(TOTAL_LEVELS, lvl));
   currentUser.trialsCompleted = (clampedLevel - 1) * TRIALS_PER_LEVEL;
+  levelTrialsDone = 0;
   sessionStorage.setItem('nng_session', JSON.stringify(currentUser));
   loadNextTrialNumber();
-  setTrialStatus(`Admin jumped to Level ${clampedLevel} (${getSystemNameForTrial(getCurrentTrialNumber())}).`, true);
+  setTrialStatus(`Admin jumped to Level ${clampedLevel} (${getSystemNameForTrial(getCurrentTrialNumber())}). Complete 3 trials to submit.`, true);
 }
 
 function setAuthMsg(text, isOk = false) {
@@ -819,7 +860,8 @@ function saveSessionLogs() {
   if (!currentUser.sessionToken) return;
   sessionStorage.setItem('nng_logs_' + currentUser.sessionToken, JSON.stringify({
     sessionStartedAt,
-    trialLogs
+    trialLogs,
+    levelTrialsDone
   }));
 }
 
@@ -831,15 +873,14 @@ function loadSessionLogs(token) {
     const parsed = JSON.parse(raw);
     if (parsed && Array.isArray(parsed.trialLogs)) trialLogs = parsed.trialLogs;
     if (parsed && Number(parsed.sessionStartedAt)) sessionStartedAt = Number(parsed.sessionStartedAt);
+    if (parsed && typeof parsed.levelTrialsDone === 'number') levelTrialsDone = parsed.levelTrialsDone;
   } catch (e) {}
 }
 
 function renderFinalReport() {
+  const completedTrials = trialLogs.length;
   const finishedLevels = getFinishedLevelsCount();
-  const completedTrials = Math.max(0, Math.min(MAX_TRIALS, Number(currentUser.trialsCompleted || 0)));
-  const totalUsedSec = sessionStartedAt
-    ? Math.min(SESSION_DURATION_MS / 1000, Math.max(0, Math.floor((Date.now() - sessionStartedAt) / 1000)))
-    : trialLogs.reduce((acc, row) => acc + Number(row.usedSec || 0), 0);
+  const totalUsedSec = trialLogs.reduce((acc, row) => acc + Number(row.usedSec || 0), 0);
 
   const avgRowsHtml = [1, 2, 3, 4, 5].map(lvl => {
     const sys = lvl === 5 ? 'International' : 'Indian';
@@ -914,6 +955,7 @@ async function fetchAndRefreshLevelAverages() {
 
 function lockGameSession(msg, title = '30-Minute Session Ended') {
   stopPlayTimer();
+  closeAdminAuthModal();
   closeAdminLevelModal();
   document.getElementById('playBtn').disabled = true;
   document.getElementById('submitBtn').disabled = true;
@@ -934,8 +976,9 @@ function lockGameSession(msg, title = '30-Minute Session Ended') {
 
 function requestNewOtpSession() {
   document.getElementById('sessionLockOverlay').style.display = 'none';
-  document.getElementById('submitBtn').disabled = false;
   document.getElementById('skipLevelBtn').disabled = false;
+  levelTrialsDone = 0;
+  syncSubmitGateForLevel();
   document.getElementById('authOtp').value = '';
   document.getElementById('otpSection').style.display = 'none';
   document.getElementById('authOverlay').style.display = 'flex';
@@ -1021,11 +1064,12 @@ async function verifyOtp() {
       if (data.levelAverages) overallLevelAverages = data.levelAverages;
       sessionStartedAt = Date.now();
       trialLogs = [];
+      levelTrialsDone = 0;
       saveSessionLogs();
       loadSessionLogs(currentUser.sessionToken);
       sessionStorage.setItem('nng_session', JSON.stringify(currentUser));
       document.getElementById('userBadge').textContent = currentUser.name;
-      document.getElementById('submitBtn').disabled = false;
+      syncSubmitGateForLevel();
       document.getElementById('skipLevelBtn').disabled = false;
       document.getElementById('authOverlay').style.display = 'none';
       loadNextTrialNumber();
@@ -1555,11 +1599,16 @@ function renderDragAndDropWordsForTrial() {
 }
 
 /* =========================
-  Submit: Require 100% Score & Save Used Time + Level to GAS
+  Submit: Require 3 Trials per Level + 100% Score & Save to GAS
 ========================= */
 async function submitResult() {
   if (!ensureActiveSession()) return;
   if (trialSubmitted) return;
+
+  if (levelTrialsDone < TRIALS_PER_LEVEL) {
+    setTrialStatus(`Finish all ${TRIALS_PER_LEVEL} trials of this level before submitting (${levelTrialsDone}/${TRIALS_PER_LEVEL} done).`, false);
+    return;
+  }
 
   if (!commasVerifiedForTrial) {
     setTrialStatus('Please verify comma placement first before submitting!', false);
@@ -1626,6 +1675,8 @@ async function submitResult() {
           usedSec,
           usedTime: usedTimeStr
         });
+
+        levelTrialsDone = res.levelComplete ? 0 : Math.min(TRIALS_PER_LEVEL, levelTrialsDone + 1);
         saveSessionLogs();
 
         currentUser.trialsCompleted = trialNum;
@@ -1652,6 +1703,7 @@ async function submitResult() {
 
 buildDigitBoxesForTrial(1);
 lockQuestionInputs();
+syncSubmitGateForLevel();
 </script>
 </body>
 </html>
