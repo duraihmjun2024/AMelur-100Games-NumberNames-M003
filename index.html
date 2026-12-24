@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- ======================================================
      PART-2 of 2: Number Names Game Frontend (index.html)
-     Version: 2026-12-24 07:48 IST
+     Version: 2026-12-24 08:04 IST
      ====================================================== -->
 <html lang="en">
 <head>
@@ -45,17 +45,41 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
   animation: blinkSystem 1s infinite;
 }
 
-/* OTP Login & Session Lock Overlays */
-#authOverlay, #sessionLockOverlay {
+/* OTP Login, Admin Level Picker & Session Lock Overlays */
+#authOverlay, #sessionLockOverlay, #adminLevelOverlay {
   position: fixed; inset: 0; background: rgba(0, 20, 50, 0.88);
   display: flex; align-items: center; justify-content: center;
   z-index: 9999; padding: 10px;
 }
 #sessionLockOverlay { display: none; z-index: 10000; }
+#adminLevelOverlay { display: none; z-index: 10001; }
 .auth-card {
   background: #ffffff; border-radius: 12px; padding: 18px 22px;
   width: 100%; max-width: 390px; box-shadow: 0 12px 32px rgba(0,0,0,0.35);
   text-align: center;
+}
+.admin-level-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.admin-level-grid button {
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #fff;
+  background: #007bff;
+  cursor: pointer;
+}
+.admin-level-grid button.end-btn {
+  grid-column: 1 / -1;
+  background: #dc3545;
+}
+.admin-cancel-btn {
+  background: #64748b !important;
 }
 /* Autofit screen without scrollbars in final report */
 .report-card {
@@ -164,10 +188,11 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
 .scroll-text span{ display:inline-block; padding-left:100%; animation:scroll-left 30s linear infinite; }
 @keyframes scroll-left{ 0%{transform:translateX(100%);} 100%{transform:translateX(-100%);} }
 
+/* Tight autofit timer container */
 .timer-badge{
-  background:#7c2d12; color:#fef08a; padding:4px 10px; border-radius:999px;
-  font-weight:bold; display:inline-block; min-width:100px; text-align:center;
-  font-size:1.2vw; white-space:nowrap;
+  background:#7c2d12; color:#fef08a; padding:3px 8px; border-radius:999px;
+  font-weight:bold; display:inline-block; width:fit-content; min-width:0;
+  text-align:center; font-size:1.15vw; white-space:nowrap; line-height:1.1;
 }
 
 /* Buttons row */
@@ -189,10 +214,10 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
   font-size: 1.2vw; font-weight: bold; color: #198754; margin-left: auto;
 }
 
-/* Place value abbreviations + Digit boxes */
-.digit-box-wrapper{ display:flex; justify-content:center; align-items:center; margin:2px auto 4px; }
-.digit-boxes{ display:flex; gap:4px; justify-content:center; flex-wrap:nowrap; }
-.digit-container{ display:flex; flex-direction:column; align-items:center; width:6vw; min-width:28px; }
+/* Place value abbreviations + Digit boxes + Comma slots */
+.digit-box-wrapper{ display:flex; justify-content:center; align-items:flex-end; margin:2px auto 4px; }
+.digit-boxes{ display:flex; gap:3px; justify-content:center; align-items:flex-end; flex-wrap:nowrap; }
+.digit-container{ display:flex; flex-direction:column; align-items:center; width:5.6vw; min-width:26px; }
 .pv-abbr{
   font-size:0.9vw; font-weight:bold; color:#0f172a; background:#e2e8f0;
   border:1px solid #94a3b8; border-radius:4px; width:100%; text-align:center;
@@ -207,6 +232,65 @@ body { font-family: Arial, sans-serif; margin:0; padding:0; background:#ffffff; 
   box-sizing:border-box;
 }
 .digit-container input:disabled{ background:#f1f5f9; color:#334155; cursor:not-allowed; opacity:1; }
+
+.comma-slot{
+  display:none;
+  width:1.65vw;
+  min-width:16px;
+  max-width:24px;
+  height:4vw;
+  min-height:34px;
+  max-height:48px;
+  padding:0;
+  border:2px dashed #94a3b8;
+  border-radius:6px;
+  background:#fffbeb;
+  color:#0f172a;
+  font-size:1.8vw;
+  font-weight:900;
+  line-height:1;
+  cursor:pointer;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+.comma-slot.active{ display:inline-flex; }
+.comma-slot.has-comma{
+  border-style:solid;
+  border-color:#007bff;
+  background:#dbeafe;
+  color:#1d4ed8;
+}
+.comma-slot.comma-correct{
+  border-color:#198754 !important;
+  background:#dcfce7 !important;
+  color:#166534 !important;
+}
+.comma-slot.comma-wrong{
+  border-color:#dc3545 !important;
+  background:#fee2e2 !important;
+  color:#991b1b !important;
+}
+
+#commaStepBar{
+  display:none;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  margin:4px auto 6px;
+  flex-wrap:wrap;
+}
+#commaStepBar button{
+  padding:5px 12px;
+  font-size:1.05vw;
+  font-weight:bold;
+  border:none;
+  border-radius:6px;
+  color:#fff;
+  cursor:pointer;
+}
+#verifyCommasBtn{ background:#198754; }
+#clearCommasBtn{ background:#64748b; }
 
 /* Expand table */
 .expand-container{ display:none; margin-top:4px; overflow-x:auto; }
@@ -224,7 +308,7 @@ tbody td{ height:2.1vw; font-size:1.8vw; font-weight:bold; }
 #englishOutput { font-size: 1.6vw; }
 
 /* Drag & Drop area */
-#dragDropArea{ display:flex; flex-direction:column; gap:3px; margin:3px 6px 4px; }
+#dragDropArea{ display:none; flex-direction:column; gap:3px; margin:3px 6px 4px; }
 .drag-line, .drop-line{
   display:flex; gap:5px; flex-wrap:wrap; justify-content:center;
   min-height: 30px; padding:2px 4px; border-radius:6px;
@@ -278,11 +362,12 @@ tbody td{ height:2.1vw; font-size:1.8vw; font-weight:bold; }
   #trialStatusMsg{ font-size:11px; }
   .pv-abbr{ font-size:8px; }
   .pv-ta{ font-size:7.5px; }
-  .digit-container{ width:7.5vw; min-width:24px; }
+  .digit-container{ width:7vw; min-width:22px; }
   .digit-container input{ height:34px; font-size:14px; }
+  .comma-slot{ width:14px; min-width:14px; height:34px; font-size:15px; }
   .tile, .drop{ font-size:12px; min-height:28px; padding:3px 7px; }
   .drop{ min-width:52px; }
-  .speaker-btn, #dropHelperBar button{ font-size:11px; }
+  .speaker-btn, #dropHelperBar button, #commaStepBar button{ font-size:11px; }
   .report-summary{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .report-grid-2col{ grid-template-columns: 1fr; }
 }
@@ -304,6 +389,23 @@ tbody td{ height:2.1vw; font-size:1.8vw; font-weight:bold; }
       <button id="verifyOtpBtn" class="verify-btn" onclick="verifyOtp()">Verify &amp; Start Game</button>
     </div>
     <div id="authMsg"></div>
+  </div>
+</div>
+
+<!-- Admin Level Selector Overlay -->
+<div id="adminLevelOverlay">
+  <div class="auth-card">
+    <h2>Admin Skip — Select Target Level</h2>
+    <p>Choose which level to jump to:</p>
+    <div class="admin-level-grid">
+      <button onclick="applyAdminJumpLevel(1)">Level 1 (Indian)</button>
+      <button onclick="applyAdminJumpLevel(2)">Level 2 (Indian)</button>
+      <button onclick="applyAdminJumpLevel(3)">Level 3 (Indian)</button>
+      <button onclick="applyAdminJumpLevel(4)">Level 4 (Indian)</button>
+      <button onclick="applyAdminJumpLevel(5)">Level 5 (International)</button>
+      <button class="end-btn" onclick="applyAdminJumpLevel(6)">End Session (Final Report)</button>
+    </div>
+    <button class="admin-cancel-btn" onclick="closeAdminLevelModal()">Cancel</button>
   </div>
 </div>
 
@@ -336,9 +438,15 @@ tbody td{ height:2.1vw; font-size:1.8vw; font-weight:bold; }
   <div id="trialStatusMsg"></div>
 </div>
 
-<!-- Place-value abbreviations (English + Tamil) + locked digit boxes -->
+<!-- Place-value abbreviations (English + Tamil) + locked digit boxes + comma slots -->
 <div class="digit-box-wrapper">
   <div class="digit-boxes" id="digitBoxes"></div>
+</div>
+
+<!-- Comma verification bar -->
+<div id="commaStepBar">
+  <button type="button" id="verifyCommasBtn" onclick="verifyCommaPlacement()">✓ Verify Commas &amp; Show Words</button>
+  <button type="button" id="clearCommasBtn" onclick="clearCommaSlots()">↺ Clear Commas</button>
 </div>
 
 <!-- Expand section -->
@@ -404,6 +512,7 @@ let sessionCountdownInterval = null;
 let sessionStartedAt = 0;
 let trialLogs = [];
 let trialSubmitted = false;
+let commasVerifiedForTrial = false;
 let overallLevelAverages = {};
 
 function getCurrentTrialNumber() {
@@ -457,7 +566,7 @@ function buildDigitBoxesForTrial(trialNum) {
   const digitBoxes = document.getElementById('digitBoxes');
   digitBoxes.innerHTML = '';
 
-  headers.forEach(h => {
+  headers.forEach((h, idx) => {
     const container = document.createElement('div');
     container.className = 'digit-container';
 
@@ -475,6 +584,17 @@ function buildDigitBoxesForTrial(trialNum) {
     container.appendChild(abbr);
     container.appendChild(input);
     digitBoxes.appendChild(container);
+
+    if (idx < headers.length - 1) {
+      const slot = document.createElement('button');
+      slot.type = 'button';
+      slot.className = 'comma-slot';
+      slot.dataset.gapIndex = String(idx);
+      slot.title = 'Click to toggle comma (,)';
+      slot.setAttribute('aria-label', `Comma after ${h.en}`);
+      slot.onclick = () => toggleCommaSlot(slot);
+      digitBoxes.appendChild(slot);
+    }
   });
 
   const expandHeaderRow = document.getElementById('expandHeaderRow');
@@ -482,8 +602,96 @@ function buildDigitBoxesForTrial(trialNum) {
   updateSystemBlinkBadge(trialNum);
 }
 
+function toggleCommaSlot(slot) {
+  if (commasVerifiedForTrial) return;
+  const has = slot.dataset.hasComma === '1';
+  if (has) {
+    slot.dataset.hasComma = '0';
+    slot.textContent = '';
+    slot.classList.remove('has-comma', 'comma-correct', 'comma-wrong');
+  } else {
+    slot.dataset.hasComma = '1';
+    slot.textContent = ',';
+    slot.classList.add('has-comma');
+    slot.classList.remove('comma-correct', 'comma-wrong');
+  }
+}
+
+function clearCommaSlots() {
+  document.querySelectorAll('#digitBoxes .comma-slot').forEach(slot => {
+    slot.dataset.hasComma = '0';
+    slot.textContent = '';
+    slot.classList.remove('has-comma', 'comma-correct', 'comma-wrong');
+  });
+}
+
+function getExpectedCommaGaps(digits, trialNum) {
+  const intl = isInternationalLevel(trialNum);
+  const firstNonEmpty = digits.findIndex(d => d !== '');
+  if (firstNonEmpty === -1) return new Set();
+
+  // Indian gaps after indices: C(2), L(4), Th(6)
+  // International gaps after indices: B(2), M(5), Th(8)
+  const candidateGaps = intl ? [2, 5, 8] : [2, 4, 6];
+  return new Set(candidateGaps.filter(g => g >= firstNonEmpty));
+}
+
+function showCommaPlacementStep() {
+  const trialNum = getCurrentTrialNumber();
+  const sysName = getSystemNameForTrial(trialNum);
+  commasVerifiedForTrial = false;
+
+  document.querySelectorAll('#digitBoxes .comma-slot').forEach(slot => {
+    slot.classList.add('active');
+    slot.dataset.hasComma = '0';
+    slot.textContent = '';
+    slot.classList.remove('has-comma', 'comma-correct', 'comma-wrong');
+  });
+
+  document.getElementById('commaStepBar').style.display = 'flex';
+  document.getElementById('dragDropArea').style.display = 'none';
+  document.getElementById('expandContainer').style.display = 'none';
+  document.getElementById('englishOutput').style.display = 'none';
+  document.getElementById('tamilOutput').style.display = 'none';
+  updateTrialHeaderStatus(`Put commas in proper boxes (${sysName} System), then Verify`);
+}
+
+function verifyCommaPlacement() {
+  if (!ensureActiveSession()) return;
+  const trialNum = getCurrentTrialNumber();
+  const digits = Array.from(document.querySelectorAll('#digitBoxes .digit')).map(d => d.value.trim());
+  const expectedGaps = getExpectedCommaGaps(digits, trialNum);
+  const slots = Array.from(document.querySelectorAll('#digitBoxes .comma-slot'));
+
+  let allRight = true;
+  slots.forEach(slot => {
+    const gapIdx = Number(slot.dataset.gapIndex);
+    const placed = slot.dataset.hasComma === '1';
+    const shouldHave = expectedGaps.has(gapIdx);
+    slot.classList.remove('comma-correct', 'comma-wrong');
+
+    if (placed === shouldHave) {
+      if (placed) slot.classList.add('comma-correct');
+    } else {
+      allRight = false;
+      slot.classList.add('comma-wrong');
+    }
+  });
+
+  if (!allRight) {
+    setTrialStatus('Comma placement is not correct for this number system. Adjust and Verify again!', false);
+    return;
+  }
+
+  commasVerifiedForTrial = true;
+  document.getElementById('commaStepBar').style.display = 'none';
+  renderDragAndDropWordsForTrial();
+}
+
 function clearPlayOutputs() {
   if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  commasVerifiedForTrial = false;
+  document.getElementById('commaStepBar').style.display = 'none';
   document.getElementById('expandedRow').innerHTML = '';
   document.getElementById('expandContainer').style.display = 'none';
   document.getElementById('englishOutput').innerHTML = '';
@@ -492,11 +700,12 @@ function clearPlayOutputs() {
   document.getElementById('tamDrags').innerHTML = '';
   document.getElementById('engDrops').innerHTML = '';
   document.getElementById('tamDrops').innerHTML = '';
+  document.getElementById('dragDropArea').style.display = 'none';
   document.querySelectorAll('.highlight, .table-highlight').forEach(el => el.classList.remove('highlight', 'table-highlight'));
 }
 
 function displayNumberInBoxes(numStr) {
-  const digits = Array.from(document.querySelectorAll('.digit'));
+  const digits = Array.from(document.querySelectorAll('#digitBoxes .digit'));
   const totalBoxes = digits.length;
   const padStart = Math.max(0, totalBoxes - numStr.length);
   digits.forEach((el, i) => {
@@ -535,30 +744,40 @@ function updateTrialHeaderStatus(extraNote = '') {
 }
 
 /* =========================
-   Admin Skip Level
+   Admin Skip Level + Level Selector
 ========================= */
 function adminSkipLevel() {
   if (!ensureActiveSession()) return;
-  const pwd = prompt('Enter Admin Password to skip this level:');
+  const pwd = prompt('Enter Admin Password to skip levels:');
   if (pwd === null) return;
   if (pwd !== ADMIN_SKIP_PASSWORD) {
     setTrialStatus('Incorrect Admin Password. Level not skipped.', false);
     return;
   }
+  document.getElementById('adminLevelOverlay').style.display = 'flex';
+}
 
+function closeAdminLevelModal() {
+  document.getElementById('adminLevelOverlay').style.display = 'none';
+}
+
+function applyAdminJumpLevel(targetLevel) {
+  closeAdminLevelModal();
   stopPlayTimer();
-  const currentLevel = getLevelForTrial(getCurrentTrialNumber());
-  const nextTrialsCompleted = currentLevel * TRIALS_PER_LEVEL;
 
-  currentUser.trialsCompleted = Math.min(MAX_TRIALS, nextTrialsCompleted);
-  sessionStorage.setItem('nng_session', JSON.stringify(currentUser));
-
-  if (currentUser.trialsCompleted >= MAX_TRIALS) {
-    lockGameSession(`Level ${currentLevel} skipped by Admin. Session completed.`, 'All 5 Levels Completed');
-  } else {
-    loadNextTrialNumber();
-    setTrialStatus(`Admin skipped Level ${currentLevel}. Now at Level ${currentLevel + 1}.`, true);
+  const lvl = Number(targetLevel);
+  if (lvl >= 6) {
+    currentUser.trialsCompleted = MAX_TRIALS;
+    sessionStorage.setItem('nng_session', JSON.stringify(currentUser));
+    lockGameSession('Session ended by Admin.', 'Session Ended by Admin');
+    return;
   }
+
+  const clampedLevel = Math.max(1, Math.min(TOTAL_LEVELS, lvl));
+  currentUser.trialsCompleted = (clampedLevel - 1) * TRIALS_PER_LEVEL;
+  sessionStorage.setItem('nng_session', JSON.stringify(currentUser));
+  loadNextTrialNumber();
+  setTrialStatus(`Admin jumped to Level ${clampedLevel} (${getSystemNameForTrial(getCurrentTrialNumber())}).`, true);
 }
 
 function setAuthMsg(text, isOk = false) {
@@ -695,6 +914,7 @@ async function fetchAndRefreshLevelAverages() {
 
 function lockGameSession(msg, title = '30-Minute Session Ended') {
   stopPlayTimer();
+  closeAdminLevelModal();
   document.getElementById('playBtn').disabled = true;
   document.getElementById('submitBtn').disabled = true;
   document.getElementById('skipLevelBtn').disabled = true;
@@ -854,7 +1074,7 @@ function enableFullScreen() {
 ========================= */
 function expandNumber() {
   const trialNum = getCurrentTrialNumber();
-  const digits = Array.from(document.querySelectorAll('.digit')).map(d => d.value.trim());
+  const digits = Array.from(document.querySelectorAll('#digitBoxes .digit')).map(d => d.value.trim());
   const row = document.getElementById('expandedRow');
   row.innerHTML = '';
   digits.forEach(d => {
@@ -1241,15 +1461,23 @@ function speakTTS(text, lang) {
 }
 
 /* =========================
-  Play Mode
+  Play Mode (Step 1: Commas -> Step 2: Drag & Drop)
 ========================= */
 function startPlayMode() {
   if (!ensureActiveSession()) return;
   const trialNum = getCurrentTrialNumber();
-  const sysName = getSystemNameForTrial(trialNum);
   updateSystemBlinkBadge(trialNum);
   lockQuestionInputs();
   document.getElementById('playBtn').disabled = true;
+
+  trialSubmitted = false;
+  startPlayTimer();
+  showCommaPlacementStep();
+}
+
+function renderDragAndDropWordsForTrial() {
+  const trialNum = getCurrentTrialNumber();
+  const sysName = getSystemNameForTrial(trialNum);
 
   const engEl = document.getElementById('englishOutput');
   const tamEl = document.getElementById('tamilOutput');
@@ -1260,9 +1488,8 @@ function startPlayMode() {
   engEl.style.display = 'none';
   tamEl.style.display = 'none';
 
-  trialSubmitted = false;
-  startPlayTimer();
-  updateTrialHeaderStatus('In Progress');
+  document.getElementById('dragDropArea').style.display = 'flex';
+  updateTrialHeaderStatus('Commas verified — Drag & Drop words');
 
   const engDrops = document.getElementById('engDrops'); engDrops.innerHTML = '';
   const tamDrops = document.getElementById('tamDrops'); tamDrops.innerHTML = '';
@@ -1334,6 +1561,11 @@ async function submitResult() {
   if (!ensureActiveSession()) return;
   if (trialSubmitted) return;
 
+  if (!commasVerifiedForTrial) {
+    setTrialStatus('Please verify comma placement first before submitting!', false);
+    return;
+  }
+
   const engDrops = Array.from(document.querySelectorAll('#engDrops .drop'));
   const tamDrops = Array.from(document.querySelectorAll('#tamDrops .drop'));
   const total = engDrops.length + tamDrops.length;
@@ -1364,7 +1596,7 @@ async function submitResult() {
     return;
   }
 
-  const number = Array.from(document.querySelectorAll('.digit')).map(d => d.value || '0').join('').replace(/^0+/, '') || '0';
+  const number = Array.from(document.querySelectorAll('#digitBoxes .digit')).map(d => d.value || '0').join('').replace(/^0+/, '') || '0';
   const usedSec = playTime;
   const usedTimeStr = formatTime(usedSec);
 
