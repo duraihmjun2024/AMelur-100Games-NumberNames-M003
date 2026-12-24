@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- ======================================================
      PART-2 of 2: Number Names Game Frontend (index.html)
-     Version: 2026-12-24 08:28 IST
+     Version: 2026-12-24 08:41 IST
      ====================================================== -->
 <html lang="en">
 <head>
@@ -568,8 +568,7 @@ function getFinishedLevelsCount() {
 function syncSubmitGateForLevel() {
   const submitBtn = document.getElementById('submitBtn');
   if (!submitBtn) return;
-  const canSubmit = levelTrialsDone >= TRIALS_PER_LEVEL;
-  submitBtn.disabled = !canSubmit;
+  submitBtn.disabled = false;
 }
 
 function getTrialRangeConfig(trialNum) {
@@ -818,7 +817,7 @@ function applyAdminJumpLevel(targetLevel) {
   levelTrialsDone = 0;
   sessionStorage.setItem('nng_session', JSON.stringify(currentUser));
   loadNextTrialNumber();
-  setTrialStatus(`Admin jumped to Level ${clampedLevel} (${getSystemNameForTrial(getCurrentTrialNumber())}). Complete 3 trials to submit.`, true);
+  setTrialStatus(`Admin jumped to Level ${clampedLevel} (${getSystemNameForTrial(getCurrentTrialNumber())}).`, true);
 }
 
 function setAuthMsg(text, isOk = false) {
@@ -1599,16 +1598,11 @@ function renderDragAndDropWordsForTrial() {
 }
 
 /* =========================
-  Submit: Require 3 Trials per Level + 100% Score & Save to GAS
+  Submit: Require 100% Score & Save Used Time + Level to GAS
 ========================= */
 async function submitResult() {
   if (!ensureActiveSession()) return;
   if (trialSubmitted) return;
-
-  if (levelTrialsDone < TRIALS_PER_LEVEL) {
-    setTrialStatus(`Finish all ${TRIALS_PER_LEVEL} trials of this level before submitting (${levelTrialsDone}/${TRIALS_PER_LEVEL} done).`, false);
-    return;
-  }
 
   if (!commasVerifiedForTrial) {
     setTrialStatus('Please verify comma placement first before submitting!', false);
@@ -1651,6 +1645,7 @@ async function submitResult() {
 
   stopPlayTimer();
   trialSubmitted = true;
+  document.getElementById('submitBtn').disabled = true;
 
   if (currentUser.email) {
     try {
@@ -1692,10 +1687,12 @@ async function submitResult() {
         lockGameSession(res.message);
       } else {
         trialSubmitted = false;
+        document.getElementById('submitBtn').disabled = false;
         setTrialStatus((res && res.message) || 'Could not save trial. Try again.', false);
       }
     } catch (e) {
       trialSubmitted = false;
+      document.getElementById('submitBtn').disabled = false;
       setTrialStatus('Network error while saving trial.', false);
     }
   }
